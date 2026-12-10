@@ -154,6 +154,7 @@ services:
     volumes:
       - ./reports/task07:/workspace/reports/task07:ro
       - ./reports/task09:/workspace/reports/task09:ro
+      - ./reports/paper-replication:/workspace/reports/paper-replication:ro
     depends_on:
       database:
         condition: service_healthy

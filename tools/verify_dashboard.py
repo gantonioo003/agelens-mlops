@@ -22,7 +22,7 @@ def assert_fits(page):
     )
 
 
-def main(report_dir="task13"):
+def main(report_dir="task13", *, write_report=True):
     from playwright.sync_api import expect, sync_playwright
 
     if report_dir not in {"task13", "task16"}:
@@ -56,6 +56,7 @@ def main(report_dir="task13"):
             expect(row).to_be_visible(timeout=30000)
             expect(row).to_have_attribute("data-status", "completed", timeout=180000)
             expect(page.locator(f"#age-{event_id}")).to_contain_text("anos")
+            expect(page.locator("#featured-event-id")).to_have_text(event_id)
             assert int(page.locator("#received-count").inner_text()) >= received + 1
             assert int(page.locator("#completed-count").inner_text()) >= completed + 1
             durable = lookup(event_id)
@@ -64,6 +65,8 @@ def main(report_dir="task13"):
             assert durable["age"] == result["age_estimate_years"]
             version = result["model"]["version"]
             assert version == durable["model_version"]
+            row.get_by_text("Ver detalhes", exact=True).click()
+            expect(row.locator(".version")).to_be_visible()
             expect(row.locator(".version")).to_have_text(version)
             expect(page.locator(f"#age-{event_id}")).to_have_text(
                 f"{result['age_estimate_years']:.1f}".replace(".", ",") + " anos"
@@ -78,7 +81,20 @@ def main(report_dir="task13"):
             expect(row.locator(".age-flags span")).to_have_text(expected_flags)
             assert_fits(page)
             page.screenshot(path=private / "operations-desktop.png")
+            page.get_by_label("Código do evento").fill(event_id[:8])
+            expect(page.get_by_role("table", name="Últimos eventos recebidos").locator("tbody tr")).to_have_count(1)
+            page.get_by_text("Na fila", exact=True).click()
+            expect(page.get_by_text("Nenhum evento corresponde aos filtros.")).to_be_visible()
+            page.get_by_text("Todos", exact=True).click()
+            page.get_by_label("Código do evento").clear()
             page.locator(".view-tab").filter(has_text="Experimentos").click()
+            expect(page.get_by_role("heading", name="Idade aparente reduziu falsos alarmes")).to_be_visible()
+            expect(page.get_by_role("table", name="Comparação das contribuições com cortes fixos")).to_be_visible()
+            expect(page.get_by_role("table", name="Reprodução com cortes fixados na CLAP2016")).to_be_visible()
+            page.get_by_label("UTKFace", exact=True).check()
+            expect(page.get_by_role("table", name="Reprodução com cortes fixados no UTKFace")).to_be_visible()
+            page.get_by_label("CLAP2016", exact=True).check()
+            page.get_by_text("Ver validação inicial e comparação por modelo", exact=True).click()
             expect(page.get_by_role("heading", name="Contribuição: R4 × R6")).to_be_visible()
             assert page.locator(".bar-chart .bar-row").count() == 4
             assert (
@@ -111,9 +127,10 @@ def main(report_dir="task13"):
             "validation_threshold_rows": 6,
             "reserved_test_used": False,
         }
-        report = ROOT / "reports" / report_dir / "verification.json"
-        report.parent.mkdir(parents=True, exist_ok=True)
-        report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8", newline="\n")
+        if write_report:
+            report = ROOT / "reports" / report_dir / "verification.json"
+            report.parent.mkdir(parents=True, exist_ok=True)
+            report.write_text(json.dumps(evidence, indent=2) + "\n", encoding="utf-8", newline="\n")
         print(json.dumps(evidence, indent=2), flush=True)
     finally:
         image.unlink(missing_ok=True)

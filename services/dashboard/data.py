@@ -6,10 +6,16 @@ import os
 from contextlib import closing
 from datetime import UTC, datetime
 from pathlib import Path
+from statistics import mean
 from urllib.request import ProxyHandler, build_opener
 
 THRESHOLDS = (12, 13, 15, 16, 18, 21)
 FAMILIES = {"dummy": "Mediana", "knn": "KNN", "random_forest": "Random Forest", "mlp": "MLP R0"}
+RESEARCH_BASES = {
+    "utk_extra_validation": "UTKFace extra",
+    "clap_test": "CLAP2016",
+    "fgnet_test": "FG-NET",
+}
 REPO = Path(__file__).resolve().parents[2]
 STATS = """
     SELECT count(*) AS received,
@@ -72,6 +78,59 @@ def api_health():
         return None
     version = body.get("model_version")
     return version if isinstance(version, str) and version else None
+
+
+def final_research(root=None):
+    root = Path(root or os.environ.get("AGELENS_REPORTS_DIR", REPO / "reports"))
+
+    def read(name):
+        return json.loads((root / "paper-replication" / f"{name}.json").read_text(encoding="utf-8"))
+
+    matrix = read("matriz-final")["configurations"]
+    bands = read("five-bands")["summary"]
+    apparent = read("five-bands-objectives")["summary"]
+    extensions = read("three-extensions")["runs"]
+
+    def reproduction_metrics(variant, dataset, policy):
+        return {
+            key: matrix[variant][f"{policy}.{dataset}.lt18.{key}"]["mean"]
+            for key in ("f2", "recall")
+        }
+
+    def extension_f2(variant, dataset):
+        return mean(
+            row[variant]["fixed_before_test"][dataset]["thresholds"][age]["f2"]
+            for row in extensions
+            for age in ("13", "16")
+        )
+
+    rows = []
+    for dataset, label in RESEARCH_BASES.items():
+        fixed = apparent[dataset]["fixed_recall_cutoff"]
+        rows.append({
+            "name": label,
+            "bands_f2": bands[dataset]["fixed"]["f2"],
+            "false_positives": {
+                name: fixed[name]["fp"]["mean"] for name in ("reference", "apparent_age")
+            },
+            "recall": {
+                name: fixed[name]["recall"]["mean"] for name in ("reference", "apparent_age")
+            },
+            "extra_heads": None if dataset == "utk_extra_validation" else {
+                name: extension_f2(name, dataset) for name in ("paper_F", "plus_13_16")
+            },
+            **{
+                key: None if dataset == "utk_extra_validation" else {
+                    "age": reproduction_metrics("t6_age_only_balanced", dataset, policy),
+                    "multi": reproduction_metrics("t6_age_plus_four_balanced", dataset, policy),
+                }
+                for key, policy in (
+                    ("reproduction", "fixed_before_test"),
+                    ("reproduction_clap", "paper_style"),
+                )
+            },
+        })
+    return rows
 
 
 def experiments(root=None):

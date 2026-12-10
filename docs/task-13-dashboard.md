@@ -15,7 +15,9 @@ relatórios agregados em modo de leitura e consulta o banco em transações some
 
 ## O que o painel mostra
 
-**Operação.** O PostgreSQL é a fonte dos eventos e das inferências. A API fornece a versão
+**Operação.** A previsão mais recente entre os eventos listados tem destaque, com idade estimada,
+classificação aos 18 e código completo para copiar. A tabela recolhe a versão, o tempo e os
+limiares em **Ver detalhes** e permite buscar por código e filtrar por estado. O PostgreSQL é a fonte dos eventos e das inferências. A API fornece a versão
 carregada via `/health`; cada linha mostra a versão que produziu o resultado persistido,
 que pode ser outra. A aba consulta as fontes a cada cinco segundos via
 [`dcc.Interval`](https://dash.plotly.com/dash-core-components/interval).
@@ -31,10 +33,12 @@ que pode ser outra. A aba consulta as fontes a cada cinco segundos via
 - Não são consultados bytes da imagem, caminhos, hashes ou idades reais. As saídas são
   estimativas de pesquisa, não uma verificação de idade.
 
-**Experimentos.** A aba lê `reports/task07/summary.json`, `reports/task09/outcome.json` e
-`reports/task09/paired_summary.csv`. Mostra MAE geral e de 10 a 21 anos, F2 e recall por
-limiar e a contribuição do R6 com desvio padrão e diferença por semente. Todos esses
-resultados são de `val_select`, não de eventos operacionais nem do teste reservado.
+**Experimentos.** A aba compara as três contribuições e a reprodução da pesquisa ampliada,
+com resultados agregados de `reports/paper-replication/`. As contribuições usam cortes da calibração
+UTKFace. A reprodução permite alternar entre o corte da CLAP2016 (mostrado na apresentação)
+e o corte independente do UTKFace.
+O histórico de validação inicial fica recolhido e mantém o MAE por modelo e os resultados de R4
+e R6 por limiar. Esses números não vêm dos eventos do simulador nem do teste reservado.
 
 ## Verificação de ponta a ponta
 

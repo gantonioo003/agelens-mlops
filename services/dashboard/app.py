@@ -8,7 +8,7 @@ from pathlib import Path
 from dash import Dash, Input, Output, dcc, html
 from psycopg import Error
 
-from services.dashboard.data import THRESHOLDS, api_health, experiments, operations
+from services.dashboard.data import THRESHOLDS, api_health, experiments, final_research, operations
 
 LOG = logging.getLogger(__name__)
 POLL_MS = 5000
@@ -89,14 +89,72 @@ def event_row(event):
         [
             html.Td(html.Code(event_id[:8], title=event_id)),
             html.Td(badge(STATES.get(event["status"], event["status"]), event["status"])),
-            html.Td(datetime_text(event["received_at"])),
-            html.Td(event.get("model_version") or "—", className="version"),
             html.Td(f"{number(age)} anos" if age is not None else "—", id=f"age-{event_id}"),
-            html.Td(age_flags(event.get("decisions"))),
-            html.Td(f"{number(latency)} ms" if latency is not None else "—"),
+            html.Td(datetime_text(event["received_at"])),
+            html.Td(
+                html.Details(
+                    [
+                        html.Summary("Ver detalhes"),
+                        html.Div(
+                            [
+                                html.Div(
+                                    [
+                                        html.Code(event_id, id=f"uuid-{event_id}"),
+                                        dcc.Clipboard(target_id=f"uuid-{event_id}", title="Copiar código do evento"),
+                                    ],
+                                    className="event-code",
+                                ),
+                                html.Div(["Modelo: ", html.Code(event.get("model_version") or "—", className="version")]),
+                                html.Div(f"Recebido: {datetime_text(event['received_at'])}", className="mobile-received"),
+                                html.Div(f"Inferência: {number(latency)} ms" if latency is not None else "Inferência: —"),
+                                age_flags(event.get("decisions")),
+                            ],
+                            className="event-details",
+                        ),
+                    ],
+                )
+            ),
         ],
         id=f"event-{event_id}",
         **{"data-status": event["status"]},
+    )
+
+
+def latest_prediction(events):
+    latest = max(
+        (e for e in events if e.get("processed_at") and e.get("age_estimate_years") is not None),
+        key=lambda event: event["processed_at"],
+        default=None,
+    )
+    if latest is None:
+        return html.Section(
+            [html.H3("Previsão em destaque"), html.P("Nenhuma previsão concluída nos eventos recentes.")],
+            className="spotlight",
+        )
+    event_id = str(latest["event_id"])
+    under = (latest.get("decisions") or {}).get("18", {}).get("estimated_under_age")
+    return html.Section(
+        [
+            html.Div([
+                html.H3("Previsão em destaque"),
+                html.Strong(f"{number(latest['age_estimate_years'])} anos", className="prediction-value"),
+                html.P("Estimativa de idade", className="muted"),
+            ]),
+            html.Div([
+                html.Span("Sinal no limiar de 18", className="muted"),
+                html.Strong(
+                    ("Sinalizado como menor" if under else "Não sinalizado como menor")
+                    if under is not None else "—",
+                ),
+                html.Small("O corte de menoridade é calibrado separadamente do palpite de idade.", className="muted"),
+                html.Div([
+                    html.Code(event_id, id="featured-event-id"),
+                    dcc.Clipboard(target_id="featured-event-id", title="Copiar código do evento"),
+                ], className="event-code"),
+                html.Small(datetime_text(latest["processed_at"]), className="muted"),
+            ], className="prediction-context"),
+        ],
+        className="spotlight",
     )
 
 
@@ -104,7 +162,7 @@ def operational_view(snapshot, version, *, database_error=False):
     header = html.Div(
         [
             html.Div(
-                [html.H2("Operação"), html.P("Eventos recebidos e resultados da inferência.")]
+                [html.H2("Operação"), html.P("Acompanhe as previsões do simulador.")]
             ),
             html.Div(
                 [
@@ -142,24 +200,16 @@ def operational_view(snapshot, version, *, database_error=False):
         [
             metric("Recebidos", snapshot["received"], item_id="received-count"),
             metric("Concluídos", snapshot["completed"], item_id="completed-count"),
+            metric("Em andamento", snapshot["pending"] + snapshot["processing"],
+                   hint=f"{snapshot['pending']} na fila · {snapshot['processing']} processando"),
             metric("Falhas", snapshot["failed"], item_id="failed-count"),
             metric(
-                "Latência p95",
+                "Tempo de inferência",
                 f"{number(snapshot['p95_ms'])} ms" if snapshot["p95_ms"] is not None else "—",
-                hint="Tempo da inferência",
+                hint="P95, sem o tempo de fila",
             ),
         ],
         className="metrics",
-    )
-    flow = html.Div(
-        [
-            html.Div(
-                [badge(STATES[state], state), html.Strong(snapshot[state])],
-                className="flow-node",
-            )
-            for state in STATES
-        ],
-        className="flow",
     )
     events = snapshot["events"]
     return [
@@ -174,41 +224,28 @@ def operational_view(snapshot, version, *, database_error=False):
             className="status-line",
         ),
         totals,
-        html.Section([html.H3("Estados do processamento"), flow], className="band"),
-        html.Section(
-            [
-                html.Div(
-                    [
-                        html.H3("Eventos recentes"),
-                        html.Span(
-                            f"Última inferência: {datetime_text(snapshot['last_processed_at'])}",
-                            className="muted",
-                        ),
-                    ],
-                    className="section-head",
-                ),
-                table(
-                    (
-                        "Evento",
-                        "Estado",
-                        "Recebido",
-                        "Modelo",
-                        "Idade estimada",
-                        "Limiares",
-                        "Latência",
-                    ),
-                    [event_row(event) for event in events],
-                    "Últimos eventos recebidos",
-                )
-                if events
-                else html.P("Nenhum evento recebido.", className="empty", role="status"),
-                html.P(
-                    "Estimativas experimentais, não verificações de idade. "
-                    "Nenhuma imagem ou idade real é exibida.",
-                    className="caption",
-                ),
-            ],
-            className="band",
+        latest_prediction(events),
+    ]
+
+
+def filtered_events(snapshot, query, state):
+    if snapshot is None:
+        return html.P("Lista de eventos indisponível.", className="empty", role="status")
+    events = snapshot["events"]
+    terms = (query or "").strip().lower()
+    visible = [
+        event for event in events
+        if terms in str(event["event_id"]).lower() and (state == "all" or state == event["status"])
+    ]
+    if not visible:
+        message = "Nenhum evento corresponde aos filtros." if events else "Nenhum evento recebido."
+        return html.P(message, className="empty", role="status")
+    return [
+        html.P(f"{len(visible)} de {len(events)} eventos recentes", className="muted event-count"),
+        table(
+            ("Evento", "Estado", "Idade estimada", "Recebido", "Detalhes"),
+            [event_row(event) for event in visible],
+            "Últimos eventos recebidos",
         ),
     ]
 
@@ -240,7 +277,94 @@ def cells(values):
     return html.Tr([html.Td(value) for value in values])
 
 
-def experiment_view(result):
+def change(before, after, formatter):
+    return f"{formatter(before)} → {formatter(after)}"
+
+
+def score(value):
+    return number(value, 3)
+
+
+def reproduction_view(rows, policy):
+    clap = policy == "clap"
+    key = "reproduction_clap" if clap else "reproduction"
+    label = "CLAP2016" if clap else "UTKFace"
+    return [
+        table(
+            ("Base", "F₂", "Recall"),
+            [cells([
+                row["name"],
+                change(result["age"]["f2"], result["multi"]["f2"], score),
+                change(result["age"]["recall"], result["multi"]["recall"], percent),
+            ]) for row in rows if (result := row[key])],
+            f"Reprodução com cortes fixados na {label}" if clap else "Reprodução com cortes fixados no UTKFace",
+        ),
+        html.P(
+            "Com o mesmo recall na CLAP2016, as quatro perguntas melhoraram o F₂. "
+            "No FG-NET, o recall do modelo com quatro perguntas ficou abaixo da meta de 99%."
+            if clap else
+            "Com esse corte, as quatro perguntas aumentaram o recall, mas reduziram o F₂ nas duas bases.",
+            className="result-note",
+        ),
+    ]
+
+
+def research_view(rows):
+    return [
+        html.Div([
+            html.H2("Resultados da pesquisa"),
+            html.P("Compare as versões do modelo e veja o efeito da escolha do corte."),
+        ], className="section-head"),
+        html.Section([
+            html.H3("Idade aparente reduziu falsos alarmes"),
+            html.P("Adultos sinalizados por engano, antes e depois do exercício extra de idade aparente."),
+            html.Div([
+                metric(
+                    row["name"],
+                    change(fp["reference"], fp["apparent_age"], lambda value: number(value, 1)),
+                    hint=f"Recall: {change(recall['reference'], recall['apparent_age'], percent)}",
+                )
+                for row in rows
+                for fp, recall in [(row["false_positives"], row["recall"])]
+            ], className="metrics research-metrics"),
+            html.P("Médias de três sementes, com cortes fixados no UTKFace. O controle já usa cinco faixas.", className="caption"),
+        ], className="band"),
+        html.Section([
+            html.H3("O que mudou nas outras duas contribuições"),
+            table(
+                ("Base", "Cinco faixas · F₂ <18", "Perguntas 13 e 16 · F₂ médio"),
+                [cells([
+                    row["name"],
+                    change(row["bands_f2"]["independent_questions"], row["bands_f2"]["five_bands"], score),
+                    change(row["extra_heads"]["paper_F"], row["extra_heads"]["plus_13_16"], score)
+                    if row["extra_heads"] else "Não avaliado",
+                ]) for row in rows],
+                "Comparação das contribuições com cortes fixos",
+            ),
+        ], className="band"),
+        html.Section([
+            html.H3("Reprodução do artigo"),
+            html.P("Só idade → idade mais quatro perguntas, para menores de 18."),
+            html.Fieldset(
+                [
+                    html.Legend("Onde foi escolhido o corte?"),
+                    dcc.RadioItems(
+                        id="cutoff-policy", value="clap", inline=True, className="cutoff-choices",
+                        options=[{"label": "CLAP2016", "value": "clap"}, {"label": "UTKFace", "value": "utk"}],
+                    ),
+                ],
+                className="cutoff-control",
+            ),
+            html.Div(reproduction_view(rows, "clap"), id="reproduction-results"),
+            html.P(
+                "O teste reservado do UTKFace não foi usado.",
+                className="caption",
+            ),
+        ], className="band"),
+    ]
+
+
+def initial_experiment_view(result):
     rows = result["baselines"]
     primary = result["primary"]
     delta = primary["delta_mean"] * 100
@@ -256,8 +380,8 @@ def experiment_view(result):
             [
                 html.Div(
                     [
-                        html.H2("Experimentos"),
-                        html.P("Validação de seleção (val_select). Teste reservado não incluído."),
+                        html.H3("Comparações de validação"),
+                        html.P("Validação de seleção. Teste reservado não incluído."),
                     ]
                 ),
                 badge(f"{len(primary['delta_by_seed'])} sementes pareadas", "neutral"),
@@ -376,14 +500,24 @@ def experiment_view(result):
     ]
 
 
-def create_app(*, read_operations=operations, read_health=api_health, read_experiments=experiments):
-    app = Dash(__name__, assets_folder=str(Path(__file__).with_name("assets")), title="AgeLens")
+def create_app(
+    *, read_operations=operations, read_health=api_health,
+    read_experiments=experiments, read_research=final_research,
+):
+    app = Dash(
+        __name__, assets_folder=str(Path(__file__).with_name("assets")),
+        title="AgeLens", suppress_callback_exceptions=True,
+    )
     app.index_string = app.index_string.replace("<html>", '<html lang="pt-BR">')
     app.layout = html.Div(
         [
             html.Header(
                 html.Div(
-                    [html.H1("AgeLens"), html.Span("Pesquisa acadêmica", className="muted")],
+                    [
+                        html.Span("AL", className="brand-mark", **{"aria-hidden": "true"}),
+                        html.H1("AgeLens"),
+                        html.Span("Monitor local", className="masthead-label"),
+                    ],
                     className="shell masthead",
                 ),
                 className="masthead-band",
@@ -410,7 +544,36 @@ def create_app(*, read_operations=operations, read_health=api_health, read_exper
                         ],
                     ),
                     dcc.Interval(id="poll", interval=POLL_MS),
-                    html.Div(id="operations-panel", children=html.P("Consultando eventos…")),
+                    html.Div(
+                        [
+                            html.Div(id="operations-overview", children=html.P("Consultando eventos…")),
+                            html.Section([
+                                html.H3("Eventos recentes"),
+                                html.Div([
+                                    html.Div([
+                                        html.Label("Código do evento", htmlFor="event-query"),
+                                        dcc.Input(id="event-query", type="search", placeholder="Buscar pelo código", debounce=0.25),
+                                    ]),
+                                    html.Fieldset([
+                                        html.Legend("Estado"),
+                                        dcc.RadioItems(
+                                            id="event-state", value="all", inline=True, className="cutoff-choices",
+                                            options=[
+                                                {"label": label, "value": value}
+                                                for value, label in [("all", "Todos"), *STATES.items()]
+                                            ],
+                                        ),
+                                    ], className="cutoff-control"),
+                                ], className="event-toolbar"),
+                                html.Div(id="events-panel"),
+                                html.P(
+                                    "Estimativas experimentais. Nenhuma imagem ou idade real é exibida.",
+                                    className="caption",
+                                ),
+                            ], className="band"),
+                        ],
+                        id="operations-panel",
+                    ),
                     html.Div(id="experiments-panel", hidden=True),
                 ],
                 className="shell content",
@@ -432,26 +595,48 @@ def create_app(*, read_operations=operations, read_health=api_health, read_exper
         science = view == "experiments"
         return science, not science, science
 
-    @app.callback(Output("operations-panel", "children"), Input("poll", "n_intervals"))
-    def update_operations(_):
+    @app.callback(
+        Output("operations-overview", "children"), Output("events-panel", "children"),
+        Input("poll", "n_intervals"), Input("event-query", "value"), Input("event-state", "value"),
+    )
+    def update_operations(_, query, state):
         version = read_health()
         try:
-            return operational_view(read_operations(), version)
+            snapshot = read_operations()
+            return operational_view(snapshot, version), filtered_events(snapshot, query, state)
         except Error as exc:
             LOG.warning("Dashboard PostgreSQL unavailable: %s", type(exc).__name__)
-            return operational_view(None, version, database_error=True)
+            return operational_view(None, version, database_error=True), filtered_events(None, query, state)
+
+    @app.callback(Output("reproduction-results", "children"), Input("cutoff-policy", "value"))
+    def update_reproduction(policy):
+        try:
+            return reproduction_view(read_research(), policy)
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            LOG.warning("Dashboard reproduction results unavailable: %s", type(exc).__name__)
+            return html.P("Resultados da reprodução indisponíveis.", className="empty", role="status")
 
     @app.callback(Output("experiments-panel", "children"), Input("view", "value"))
     def update_experiments(view):
         if view != "experiments":
             return []
+        output = []
         try:
-            return experiment_view(read_experiments())
+            output.extend(research_view(read_research()))
+        except (OSError, ValueError, KeyError, TypeError) as exc:
+            LOG.warning("Dashboard final research reports unavailable: %s", type(exc).__name__)
+            output.append(html.P("Resultados finais indisponíveis.", className="empty", role="status"))
+        try:
+            output.append(html.Details([
+                html.Summary("Ver validação inicial e comparação por modelo"),
+                html.Div(initial_experiment_view(read_experiments()), className="archive-content"),
+            ], className="archive"))
         except (OSError, ValueError, KeyError, TypeError) as exc:
             LOG.warning("Dashboard experiment reports unavailable: %s", type(exc).__name__)
-            return html.P(
+            output.append(html.P(
                 "Relatórios de validação indisponíveis.", className="empty", role="status"
-            )
+            ))
+        return output
 
     return app
 
