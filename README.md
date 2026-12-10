@@ -17,6 +17,8 @@ Na reprodução principal, comparamos **só idade** com **idade mais quatro perg
 
 Nas contribuições, fixamos os cortes na calibração UTKFace para recall de pelo menos 99%. Na reprodução, também mostramos separadamente o diagnóstico com corte escolhido na CLAP2016 e transferido ao FG-NET. O teste reservado original do UTKFace não foi usado. No MLflow local, a matriz tem runs de treino e as [três contribuições](reports/paper-replication/mlflow-contribuicoes.json) têm registros retrospectivos identificados como avaliações. A demo continua servindo o R0.
 
+As três comparações também foram [retreinadas com rastreamento desde o início](reports/paper-replication/mlflow-contribuicoes-ao-vivo.json): cinco variantes distintas em três sementes, com um run por treino e MAE de seleção a cada época. O modelo de cinco faixas participa de dois pares, sem duplicar seu treino. Para repetir no ambiente GPU com os dados preparados e o MLflow local ativo: `runtime\gpu-env\Scripts\python.exe -X utf8 -m tools.track_live_contributions`.
+
 ## Histórico do desenvolvimento
 
 Os documentos por etapa, seus PDFs e os ensaios exploratórios preservam o protocolo e as hipóteses de cada fase. Não são versões alternativas da entrega. Para citar as conclusões, use o relatório SBC e a apresentação vinculados em **Entrega**; para a lista de execuções incluídas e excluídas, consulte a matriz suplementar acima.

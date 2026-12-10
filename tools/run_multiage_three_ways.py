@@ -46,7 +46,7 @@ def make_model(name, seed, *, configuration=None):
 def fit(
     name, seed, train, selection, training, *,
     configuration=None, unmask_lt18=False, consistency_weight=0.0, auxiliary_loss=None,
-    width=None, balanced=True, gap=None, gamma=0, reweight=False,
+    width=None, balanced=True, gap=None, gamma=0, reweight=False, on_epoch=None,
 ):
     model = make_model(name, seed, configuration=configuration)
     if width is not None:
@@ -110,6 +110,8 @@ def fit(
             loss.backward()
             optimizer.step()
         mae = mae_years(selection[1], predict_age(model, selection[0]))
+        if on_epoch is not None:
+            on_epoch(epoch, mae)
         if mae < best_val_mae:
             best_val_mae, best_epoch, best_state = mae, epoch, deepcopy(model.state_dict())
     model.load_state_dict(best_state)

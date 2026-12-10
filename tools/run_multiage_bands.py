@@ -36,7 +36,7 @@ class BandMLP(AgeMLP):
         return self.age_head(hidden), self.band_head(hidden)
 
 
-def fit_bands(seed, train, selection, protocol, *, source_objective=None, task_objective=None):
+def fit_bands(seed, train, selection, protocol, *, source_objective=None, task_objective=None, on_epoch=None):
     reference = make_model("age_plus_four", seed)
     torch.manual_seed(seed)
     model = BandMLP().cuda()
@@ -79,6 +79,8 @@ def fit_bands(seed, train, selection, protocol, *, source_objective=None, task_o
             loss.backward()
             optimizer.step()
         mae = mae_years(selection[1], predict_age(model, selection[0]))
+        if on_epoch is not None:
+            on_epoch(epoch, mae)
         if mae < best[0]:
             best = (mae, epoch, deepcopy(model.state_dict()))
     model.load_state_dict(best[2])

@@ -377,9 +377,10 @@ consulta dados persistidos e indica fila, falhas, latência p95,
 previsões e versão, sem mostrar a imagem. A latência exibida não inclui
 tempo em fila. A matriz suplementar registra no MLflow cada configuração
 e semente com seus parâmetros, métricas e pesos. As três contribuições
-têm 18 registros retrospectivos de avaliação (controle e intervenção,
-três sementes), vinculados por hash aos resultados e pesos originais;
-não são novos treinos. Nenhuma variante ampliada foi promovida para a API.
+preservam 18 avaliações retrospectivas. Em uma segunda execução, o MLflow
+acompanhou o treino desde a primeira época: cinco variantes em três sementes,
+pois duas comparações usam o mesmo modelo de cinco faixas. Cada run guarda o
+MAE de seleção por época, as métricas finais e os pesos. A API continua servindo R0.
 
 A verificação em instalação Docker limpa usou somente um PNG sintético.
 Com a API desligada, o evento apareceu na fila e o painel sinalizou a

@@ -1,0 +1,204 @@
+{
+  "record_type": "live_training",
+  "reserved_test_used": false,
+  "runs": [
+    {
+      "seed": 17,
+      "variant": "age_plus_four",
+      "run_id": "7ca9901c20a349cdbe60d4a68c0ba151",
+      "epochs": 20,
+      "checkpoint_sha256": "40ffb2ed2935d6333ec04986b9599d2481b5d4e25c3a0437fb94d298665667bf",
+      "best_epoch": 20,
+      "best_val_mae": 4.837955729762713,
+      "retrospective_ids": [
+        "e4f8a4dd3ab643389eb6ea0a963145c7"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 17,
+      "variant": "five_bands",
+      "run_id": "36b7766063fb45cd9c8df74eaf04030d",
+      "epochs": 20,
+      "checkpoint_sha256": "a992e4569ff7da5d7b82c02e3b776cf0fd7e796d5aac5582a33f566f64a29c60",
+      "best_epoch": 20,
+      "best_val_mae": 4.884276942451795,
+      "retrospective_ids": [
+        "e419e1e813284c98acb1522c05b9cfe8",
+        "57e04ea191c94ce29515f4a66c7790ca"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 17,
+      "variant": "apparent_age",
+      "run_id": "a5315e78945e40d98474d22464124592",
+      "epochs": 20,
+      "checkpoint_sha256": "0a91aadf40c33c38cec6e21b52c56c037094dba80b82298755e2708c8233687f",
+      "best_epoch": 20,
+      "best_val_mae": 4.9319290118217465,
+      "retrospective_ids": [
+        "9f173b81781d42e5987b12274d6dc0f1"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 17,
+      "variant": "paper_F",
+      "run_id": "36ed8c72de09481ba129a461d44954d2",
+      "epochs": 20,
+      "checkpoint_sha256": "1e8e62e14501d7bf103001794ba85b0896a7b935c04d18f0a02d33c273b92eaa",
+      "best_epoch": 20,
+      "best_val_mae": 4.859173301696777,
+      "retrospective_ids": [
+        "a3856e285c08412a973f5b5f29d1f28e"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 17,
+      "variant": "plus_13_16",
+      "run_id": "c5a13d7ac6a242a7b7ea29f16ebe6b2c",
+      "epochs": 20,
+      "checkpoint_sha256": "3af7fec04e2f1130c80cdab245fe8d1e0561ab5942e87904cc2e29fc4e042d8a",
+      "best_epoch": 20,
+      "best_val_mae": 4.874999946991602,
+      "retrospective_ids": [
+        "408f0c1b39884b61ad9b4e58d5e38c06"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 42,
+      "variant": "age_plus_four",
+      "run_id": "49b60478108a4d47b67f0ab1bd4a1c74",
+      "epochs": 20,
+      "checkpoint_sha256": "4d34c98eb66db19b01658139bfc485d306090e073737e408dce5a4c74fb24b51",
+      "best_epoch": 20,
+      "best_val_mae": 4.854925562938054,
+      "retrospective_ids": [
+        "97d5f642d289471880a9d5415789f1be"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 42,
+      "variant": "five_bands",
+      "run_id": "6c838ecb93464149850b73833aef0737",
+      "epochs": 20,
+      "checkpoint_sha256": "a8266f98755fe4bf3941c23c494ee8c036a6aa397c2afe3a1f110bd58f9bff49",
+      "best_epoch": 20,
+      "best_val_mae": 4.831433992147446,
+      "retrospective_ids": [
+        "c721056f4ebb44c4a8e5dfb860bbd651",
+        "2f8152adca984b598d217e8be34adc1d"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 42,
+      "variant": "apparent_age",
+      "run_id": "ba42f1091bac47c4be4bf687f14c5d02",
+      "epochs": 20,
+      "checkpoint_sha256": "6400a1c9b4e439420da1bb3b5de9a725c7a3acd924a5d1481c794a99d3a7f9ca",
+      "best_epoch": 20,
+      "best_val_mae": 4.837102455536525,
+      "retrospective_ids": [
+        "71e16fcf1f6b4fda811bf5c3c5f1c00d"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 42,
+      "variant": "paper_F",
+      "run_id": "f38df562c09c43de9b0b1951b8171543",
+      "epochs": 20,
+      "checkpoint_sha256": "328644f90a89f36c8af7fb95807b80aa09bcc8f810c1a9c408db4317a62d420e",
+      "best_epoch": 20,
+      "best_val_mae": 4.8409468975861865,
+      "retrospective_ids": [
+        "ead01d24690f40b892d83ca9f3c784b7"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 42,
+      "variant": "plus_13_16",
+      "run_id": "ac1869d8a141451786ac6a8c1ec3d498",
+      "epochs": 20,
+      "checkpoint_sha256": "b3563a8cf017114158fbecaa7f95515c665929629409d8f97bbef55c6fecc8db",
+      "best_epoch": 20,
+      "best_val_mae": 4.816359583655993,
+      "retrospective_ids": [
+        "1c9c4e9c565f43f792809ed821f7b195"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 2026,
+      "variant": "age_plus_four",
+      "run_id": "97d91106c87f40f6b45d30fbb81a6d9a",
+      "epochs": 20,
+      "checkpoint_sha256": "71da1c21e9b45c0d18fccd5dff81177169efb08f193f9511cdcc46632a3bbb9f",
+      "best_epoch": 20,
+      "best_val_mae": 4.838059961438179,
+      "retrospective_ids": [
+        "49a4de68315d40e5a5e21e4125ce6b2b"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 2026,
+      "variant": "five_bands",
+      "run_id": "67b77cd77f544c6caf9f9cafb6fff9a5",
+      "epochs": 20,
+      "checkpoint_sha256": "27205d4b193a75d5d394522ba147123531c18a1948ac32239f949ec51f519476",
+      "best_epoch": 20,
+      "best_val_mae": 4.9029096800088885,
+      "retrospective_ids": [
+        "1ebfbd016c0f4c1f8cbf7cbd67e560ad",
+        "5665a6c4d4ee4065848e7fa1343103ec"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 2026,
+      "variant": "apparent_age",
+      "run_id": "cf60f19f047e435bb7634fcae516457c",
+      "epochs": 20,
+      "checkpoint_sha256": "550cf28dc746b2248791f963abdc265876e41257fa84826d0f8d23fc02deded8",
+      "best_epoch": 20,
+      "best_val_mae": 4.872544208685557,
+      "retrospective_ids": [
+        "ecef7f454cab4849b863c7c8f63e6bb5"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 2026,
+      "variant": "paper_F",
+      "run_id": "88ca647865b349e885e936b8e4e12e9a",
+      "epochs": 20,
+      "checkpoint_sha256": "7fece24abc21c1d794b79de14f351b6897b7c8efbeb936e1c69a47e16d105618",
+      "best_epoch": 20,
+      "best_val_mae": 4.847500306685766,
+      "retrospective_ids": [
+        "0fbdff065b87493aa51ed6dc7c19442c"
+      ],
+      "max_metric_delta": 0.0
+    },
+    {
+      "seed": 2026,
+      "variant": "plus_13_16",
+      "run_id": "5ba490aace324462b1926553ecb67a7d",
+      "epochs": 20,
+      "checkpoint_sha256": "bdad5aa00e240e4b48e3cf887789e8e7413752ba92069939eaa0a05bc62440a8",
+      "best_epoch": 20,
+      "best_val_mae": 4.845771636883418,
+      "retrospective_ids": [
+        "cd66df4f521f4df18e83ac5a86b0faad"
+      ],
+      "max_metric_delta": 0.0
+    }
+  ]
+}
