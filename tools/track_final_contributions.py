@@ -61,19 +61,19 @@ def main():
                     with mlflow.start_run(run_name=name, tags={"record_type": "retrospective_evaluation",
                             "source_sha256": source_hash, "trained_in_this_run": "false"}) as run:
                         rid = run.info.run_id
-                        mlflow.log_params(dict(comparison=source, arm=arm, control=pair[0][0], seed=seed,
-                            checkpoint_sha256=expected, source_file=sources[source].name,
-                            cutoff_policy="fixed_UTKFace_calibration", target_recall=0.99))
+                        mlflow.log_params({"comparison": source, "arm": arm, "control": pair[0][0], "seed": seed,
+                            "checkpoint_sha256": expected, "source_file": sources[source].name,
+                            "cutoff_policy": "fixed_UTKFace_calibration", "target_recall": 0.99})
                         mlflow.log_metrics(metrics)
                         mlflow.log_dict(result, "evaluation.json")
                         mlflow.log_artifact(str(path), "model")
                 assert client.get_run(rid).data.metrics == metrics
                 assert client.list_artifacts(rid, "model")[0].file_size == path.stat().st_size
-                evidence.append(dict(comparison=source, arm=arm, seed=seed, run_id=rid,
-                                     source_sha256=source_hash, checkpoint_sha256=expected))
+                evidence.append({"comparison": source, "arm": arm, "seed": seed, "run_id": rid,
+                                     "source_sha256": source_hash, "checkpoint_sha256": expected})
     assert len({row["run_id"] for row in evidence}) == 18
     (REPORTS / "mlflow-contribuicoes.json").write_text(json.dumps(
-        dict(record_type="retrospective_evaluation", experiment_id=exp.experiment_id, runs=evidence),
+        {"record_type": "retrospective_evaluation", "experiment_id": exp.experiment_id, "runs": evidence},
         indent=2) + "\n", encoding="utf-8")
     print("Verified 18 paired evaluation records.")
 

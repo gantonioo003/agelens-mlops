@@ -44,11 +44,11 @@ def main():
                                   "trained_in_this_run": "true"}) as run:
                 rid = run.info.run_id
                 print(f"Training {name} seed {seed}: {rid}", flush=True)
-                mlflow.log_params(dict(variant=name, seed=seed, epochs=EPOCHS, optimizer="Adam",
-                    lr=LR, batch_size=BATCH, thresholds=list(thresholds), target_recall=ways.TARGET,
-                    train_n=len(train[1]), selection_n=len(val[1]), calibration_n=len(cal[1]),
-                    auxiliary_weight=objectives.WEIGHT if name == "apparent_age" else 0,
-                    cutoff_policy="fixed_UTKFace_calibration", reserved_test_used=False))
+                mlflow.log_params({"variant": name, "seed": seed, "epochs": EPOCHS, "optimizer": "Adam",
+                    "lr": LR, "batch_size": BATCH, "thresholds": list(thresholds), "target_recall": ways.TARGET,
+                    "train_n": len(train[1]), "selection_n": len(val[1]), "calibration_n": len(cal[1]),
+                    "auxiliary_weight": objectives.WEIGHT if name == "apparent_age" else 0,
+                    "cutoff_policy": "fixed_UTKFace_calibration", "reserved_test_used": False})
                 mlflow.log_dict({"references": refs, "training_protocol": config}, "protocol.json")
 
                 def on_epoch(epoch, mae):
@@ -95,12 +95,12 @@ def main():
             assert client.get_run(rid).info.status == "FINISHED"
             with TemporaryDirectory() as tmp:
                 assert sha(Path(client.download_artifacts(rid, "model/head.pt", tmp))) == digest
-            records.append(dict(seed=seed, variant=name, run_id=rid, epochs=len(history),
-                                checkpoint_sha256=digest, best_epoch=epoch, best_val_mae=mae,
-                                retrospective_ids=[r["run_id"] for r in refs], max_metric_delta=delta))
+            records.append({"seed": seed, "variant": name, "run_id": rid, "epochs": len(history),
+                                "checkpoint_sha256": digest, "best_epoch": epoch, "best_val_mae": mae,
+                                "retrospective_ids": [r["run_id"] for r in refs], "max_metric_delta": delta})
     assert len(records) == 15 and sum(len(r["retrospective_ids"]) for r in records) == 18
     (REPORTS / "mlflow-contribuicoes-ao-vivo.json").write_text(json.dumps(
-        dict(record_type="live_training", reserved_test_used=False, runs=records), indent=2) + "\n",
+        {"record_type": "live_training", "reserved_test_used": False, "runs": records}, indent=2) + "\n",
         encoding="utf-8")
 
 

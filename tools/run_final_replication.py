@@ -13,7 +13,7 @@ from tools import run_multiage_three_ways as base
 def configurations():
     for variant in ("age_only", "age_plus_four", "age_plus_18"):
         for balanced in (True, False):
-            yield f"t6_{variant}_{'balanced' if balanced else 'natural'}", variant, dict(balanced=balanced)
+            yield f"t6_{variant}_{'balanced' if balanced else 'natural'}", variant, {"balanced": balanced}
     for label, width, gap, gamma, alpha in [
         ("ws_alpha_eq5", None, 0, 0, True), ("ws_focal", None, 0, 2, False),
         ("ws_gap1", None, 1, 0, False), ("ws_gap2", None, 2, 0, False),
@@ -22,10 +22,10 @@ def configurations():
         ("ind256_gap3", 256, 3, 0, False), ("ind256_gap3_focal", 256, 3, 2, False),
         ("ind256_rel", 256, "rel", 0, False), ("ind128", 128, 0, 0, False),
     ]:
-        yield "t7_" + label, "age_plus_four", dict(
-            configuration=(base.COMMON_THRESHOLDS, False),
-            width=width, gap=gap, gamma=gamma, reweight=alpha,
-        )
+        yield "t7_" + label, "age_plus_four", {
+            "configuration": (base.COMMON_THRESHOLDS, False),
+            "width": width, "gap": gap, "gamma": gamma, "reweight": alpha,
+        }
 
 
 def main(only=None):
@@ -62,11 +62,11 @@ def main(only=None):
                 continue
             print("Training", name, flush=True)
             with mlflow.start_run(experiment_id=exp.experiment_id, run_name=name) as run:
-                params = dict(variant=variant, seed=seed, config=label, frozen_encoder="FaRL-ep16",
-                              train_n=len(train[1]), selection_n=len(val[1]), balanced=options.get("balanced", True),
-                              width=options.get("width") or 512, gap=options.get("gap", 0),
-                              gamma=options.get("gamma", 0), alpha=options.get("reweight", False),
-                              epochs=base.EPOCHS, lr=base.LR, batch=base.BATCH, recall_target=base.TARGET)
+                params = {"variant": variant, "seed": seed, "config": label, "frozen_encoder": "FaRL-ep16",
+                              "train_n": len(train[1]), "selection_n": len(val[1]), "balanced": options.get("balanced", True),
+                              "width": options.get("width") or 512, "gap": options.get("gap", 0),
+                              "gamma": options.get("gamma", 0), "alpha": options.get("reweight", False),
+                              "epochs": base.EPOCHS, "lr": base.LR, "batch": base.BATCH, "recall_target": base.TARGET}
                 mlflow.log_params(params)
                 model, epoch, mae = base.fit(variant, seed, train, val, protocol["training"], **options)
                 result = base.evaluate(model, splits)
@@ -82,8 +82,8 @@ def main(only=None):
                     torch.save({k: v.detach().cpu() for k, v in model.state_dict().items()}, ckpt)
                     digest = hashlib.sha256(ckpt.read_bytes()).hexdigest()
                     mlflow.log_artifact(str(ckpt), "model")
-                record = dict(run_id=run.info.run_id, params=params, checkpoint_sha256=digest,
-                              utk_reserved_test_used=False, metrics=metrics, evaluation=result)
+                record = {"run_id": run.info.run_id, "params": params, "checkpoint_sha256": digest,
+                              "utk_reserved_test_used": False, "metrics": metrics, "evaluation": result}
                 mlflow.log_dict(record, "evaluation.json")
             if client.get_run(record["run_id"]).data.metrics != metrics:
                 raise ValueError("MLflow metrics differ from the evaluation")

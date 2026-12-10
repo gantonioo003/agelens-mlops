@@ -38,7 +38,7 @@ def main():
                 assert json.loads(Path(client.download_artifacts(rid, "evaluation.json", tmp)).read_bytes()) == record
             client.set_tag(rid, "matrix_disposition", "included")
             metrics.append(record["metrics"])
-        values = {k: dict(mean=mean(r[k] for r in metrics), sd=stdev(r[k] for r in metrics)) for k in metrics[0]}
+        values = {k: {"mean": mean(r[k] for r in metrics), "sd": stdev(r[k] for r in metrics)} for k in metrics[0]}
         out[label] = values
         cols = [values[f"paper_style.{ds}.lt18.{m}"] for ds in ("clap_test", "fgnet_test") for m in ("f2", "recall")]
         header.append("| " + label + " | " + " | ".join(f"{c['mean']:.4f} ± {c['sd']:.4f}" for c in cols) + " |")
@@ -49,13 +49,13 @@ def main():
             rid = json.loads(f.read_bytes())["run_id"]
             client.set_tag(rid, "matrix_disposition", "superseded_not_in_analysis")
             excluded.append(rid)
-    missing = [dict(outputs=v, sampling=s, reason="CACD2000 indisponível") for v in ("idade", "idade + 18", "idade + quatro") for s in ("natural", "balanceado")]
+    missing = [{"outputs": v, "sampling": s, "reason": "CACD2000 indisponível"} for v in ("idade", "idade + 18", "idade + quatro") for s in ("natural", "balanceado")]
     header.extend(["", "**Não executadas:** as três opções de saídas da Tabela 6, cada uma com e sem balanceamento, exigindo CACD2000 (seis condições). Sem substituição de dados.", "",
                    "Na Tabela 7, WS reaproveita pesos entre camadas; IND usa camadas independentes. Duas implementações preliminares (WS com faixa relativa e WS com reponderação) foram substituídas após conferência das equações e da arquitetura. Seus runs ficam fora dos resultados.", "",
                    "[Artigo, tabelas 6 e 7](https://arxiv.org/html/2506.10689v2#S5.SS4) · [Médias e desvios das duas políticas de corte](matriz-final.json) · [Resultados por semente e IDs do MLflow](final-matrix/)."])
     (root / "matriz-final.md").write_text("\n".join(header) + "\n", encoding="utf-8")
-    (root / "matriz-final.json").write_text(json.dumps(dict(configurations=out, seeds=[17,42,2026],
-        unavailable=missing, superseded_run_ids=excluded), indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+    (root / "matriz-final.json").write_text(json.dumps({"configurations": out, "seeds": [17,42,2026],
+        "unavailable": missing, "superseded_run_ids": excluded}, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
     print("Verified metrics, model hashes and evaluation artifacts of 54 runs.")
 
 
