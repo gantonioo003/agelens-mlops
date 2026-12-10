@@ -1,0 +1,24 @@
+{
+  "dataset": "utkface",
+  "photos_on_download": 23708,
+  "photos_eligible": 23036,
+  "photos_excluded": 672,
+  "frozen_splits": {
+    "train": 9001,
+    "test": 3000,
+    "val_select": 1500,
+    "val_calibration": 1499
+  },
+  "additional_splits": {
+    "train_extra": {
+      "photos": 6289,
+      "manifest_sha256": "442b08fcd1e00a1ca91e329a957f10bfa35a51a9bc0b693aef3558b849ac9071"
+    },
+    "evaluation_extra": {
+      "photos": 1747,
+      "manifest_sha256": "2b1bf058700235c4ad327cc40382417fbad3bdee0e0f7c9f9a03ece98ce78312"
+    }
+  },
+  "reserved_test_rows_read": 0,
+  "models_trained_or_evaluated": false
+}

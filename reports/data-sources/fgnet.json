@@ -1,0 +1,20 @@
+{
+  "dataset": "fgnet",
+  "source_url": "https://yanweifu.github.io/FG_NET_data/FGNET.zip",
+  "archive_sha256": "228acddeba96e469f2ded9475ee87f4ab16398de27a2f3ec35a266a46ef2f7fc",
+  "photos_total": 1002,
+  "splits": {
+    "test_external": {
+      "photos": 1002,
+      "ages_15_to_25": 266,
+      "under_18": 640,
+      "image_kinds": {
+        "original": 1002
+      },
+      "exact_pixel_matches_with_utkface": 0,
+      "manifest_sha256": "09eb059e59da512a0e401fba3e804685462a914596c33e9cc323224db93e9c74"
+    }
+  },
+  "exact_pixel_groups_crossing_own_splits": 0,
+  "models_trained_or_evaluated": false
+}

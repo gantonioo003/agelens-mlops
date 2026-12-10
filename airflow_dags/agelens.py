@@ -1,5 +1,6 @@
 """Scheduled operational inference and independent preparation of labeled train data."""
 
+import os
 from datetime import UTC, datetime, timedelta
 
 from airflow.sdk import dag, task
@@ -43,4 +44,5 @@ def labeled_train():
 
 
 operational_inference()
-labeled_train()
+if os.environ.get("AGELENS_ENABLE_TRAIN_PREP") == "1":
+    labeled_train()

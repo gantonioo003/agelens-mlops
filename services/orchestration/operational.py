@@ -13,6 +13,7 @@ ATTEMPTS = 3
 LEASE_SECONDS = 120
 MEDIA_TYPES = {"image/jpeg", "image/png"}
 THRESHOLDS = {"12", "13", "15", "16", "18", "21"}
+COMPOSE_API = "http://api:8080"
 SCHEMA = """
 ALTER TABLE ingest_events ADD COLUMN IF NOT EXISTS inference_attempts integer NOT NULL DEFAULT 0;
 ALTER TABLE ingest_events ADD COLUMN IF NOT EXISTS inference_retry_at timestamptz;
@@ -161,9 +162,9 @@ def fail(db, event_id, token, attempt, code, *, permanent):
 
 
 def process_pending(limit=12):
-    origin = os.getenv("AGELENS_INFERENCE_URL", "http://host.docker.internal:18080")
-    if not re.fullmatch(r"http://host\.docker\.internal:[0-9]{1,5}", origin):
-        raise ValueError("Refuse to send images outside the local API")
+    origin = os.getenv("AGELENS_INFERENCE_URL", COMPOSE_API)
+    if origin != COMPOSE_API:
+        raise ValueError("Refuse to send images outside the internal Compose API")
     with connect() as db:
         db.execute(SCHEMA)
     counts = {"completed": 0, "pending": 0, "failed": 0, "stale_claim": 0}

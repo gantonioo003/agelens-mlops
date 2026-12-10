@@ -1,0 +1,471 @@
+\documentclass[12pt]{article}
+\usepackage{sbc-template}
+\usepackage[T1]{fontenc}
+\usepackage[utf8]{inputenc}
+\usepackage[brazil]{babel}
+\usepackage{graphicx,booktabs,float,url}
+\usepackage[hidelinks]{hyperref}
+
+\hypersetup{
+  pdftitle={AgeLens: avaliação de três extensões do MultiAge},
+  pdfauthor={Gabriel Antonio de Oliveira Rocha},
+  pdfsubject={Relatório de Aprendizado de Máquina}
+}
+\graphicspath{{figures/}{../task04/figures/}}
+\sloppy
+
+\title{AgeLens: reprodução reduzida e três extensões do\\
+       MultiAge para classificação de menoridade}
+\author{Gabriel Antonio de Oliveira Rocha\inst{1}}
+\address{CESAR School -- Recife, PE -- Brasil
+  \email{gaor@cesar.school}}
+
+\begin{document}
+\maketitle
+
+\begin{abstract}
+We present AgeLens, an academic prototype for facial age estimation and
+underage classification. The age-only MLP with frozen FaRL features reached
+4.65 years of mean absolute error in the initial comparison with KNN and
+Random Forest. In a reduced replication and three paired extensions, we used
+UTKFace and CLAP2016 for training and included FG-NET for external evaluation.
+Five age bands eliminated score-order violations. An auxiliary apparent-age
+task reduced false alerts on all three evaluation sets at fixed calibrated
+thresholds, whereas adding heads for ages 13 and 16 gave mixed results.
+The Docker pipeline was verified with a synthetic event. The reserved
+UTKFace test was not evaluated.
+\end{abstract}
+
+\begin{resumo}
+Apresenta-se o AgeLens, um protótipo acadêmico de estimativa facial de idade e
+classificação de menoridade. O MLP de idade com FaRL congelado obteve MAE
+de 4,65 anos na comparação inicial com KNN e Random Forest. Na reprodução
+reduzida e em três extensões pareadas, usamos UTKFace e CLAP2016 para
+treino e incluímos FG-NET na avaliação externa. Cinco faixas eliminaram
+inversões nos escores. A tarefa auxiliar de idade aparente reduziu falsos
+alarmes nas três bases de avaliação com cortes fixos; acrescentar cabeças
+para 13 e 16 anos teve resultados mistos. O pipeline Docker foi verificado
+com evento sintético. O teste reservado do UTKFace não foi avaliado.
+\end{resumo}
+
+\section{Introdução}
+
+Inferir idade pela aparência é diferente de verificar idade documental. Um
+erro de poucos anos pode mudar a decisão perto de um corte etário; o erro
+absoluto médio, por si só, não descreve esse risco. O AgeLens investiga se
+diferentes formas de treinar um modelo de idade melhoram a distinção
+entre menores e adultos e como integrar um modelo de referência a um
+fluxo reprodutível de inferência local. O sistema não foi projetado
+para decidir acesso a serviços.
+
+\cite{gaul} combinaram FaRL congelado, um MLP de idade e quatro cabeças
+binárias para os cortes 12, 15, 18 e 21. Em um de seus conjuntos de teste,
+relataram ganho em $F_2$ abaixo de 18 anos com taxa de falso adulto de 1\%.
+Reproduzimos a comparação em escala reduzida com outros dados e
+investigamos três mudanças: substituir perguntas independentes por cinco
+faixas, acrescentar uma tarefa auxiliar de idade aparente e acrescentar
+cabeças para 13 e 16 anos, como sugerido no enunciado.
+
+\newpage
+\section{Dados e análise exploratória}
+
+As faces recortadas do UTKFace \cite{utkface} vieram de um espelho de
+terceiros identificado por revisão e SHA-256 \cite{repo}. Isso não prova
+equivalência à distribuição original. O dataset se destina a pesquisa
+não comercial; as imagens pertencem aos respectivos titulares. Idades
+são estimativas revisadas, não comprovação documental.
+
+A auditoria decodificou 23.708 arquivos. Foram excluídos 5 nomes
+inconsistentes, 18 idades fora do recorte, 118 cópias exatas redundantes e
+531 imagens de grupos com rótulos conflitantes. Outros 8.036 exemplos
+ficaram fora pelo teto de 15.000 imagens. Não houve imputação de idade
+ou exclusão por baixa nitidez. Como 256 grupos de cópias próximas
+cruzariam os splits de referência, mantivemos grupos indivisíveis.
+Isso reduz vazamento por cópias, mas não garante separação por identidade.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=.76\linewidth]{01_idades_treino.png}
+  \caption{Distribuição das idades anotadas nas 9.001 imagens de treino.}
+  \label{fig:idade}
+\end{figure}
+
+A Figura~\ref{fig:idade} mostra assimetria: média 33,13, mediana 29,
+desvio-padrão 19,68 e faixa de 1 a 100 anos. Em treino, 1.620 imagens
+(18,0\%) têm idade abaixo de 18. A proporção positiva vai de 14,0\%
+no corte 12 a 20,8\% no corte 21 (Figura~\ref{fig:eda}); a acurácia
+isolada pode esconder erros na classe minoritária.
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{eda-agregada.pdf}
+  \caption{Positivos por limiar (esquerda) e frequência dos códigos demográficos anotados no treino (direita).}
+  \label{fig:eda}
+\end{figure}
+
+As categorias demográficas têm de 649 a 3.859 registros. Esses códigos
+não são preditores e suas frequências não medem equidade.
+
+\section{Protocolo de validação e modelagem}
+
+\subsection{Partições e representações}
+
+Após o congelamento do recorte, 9.001 imagens foram destinadas ao treino,
+1.500 à validação de seleção (\texttt{val\_select}), 1.499 à calibração
+(\texttt{val\_calibration}) e 3.000 ao teste reservado. Os três folds
+internos de treino têm 3.001, 3.000 e 3.000 imagens. Leave-one-out não foi
+aplicado: além do custo de repetir milhares de ajustes, seu uso por imagem
+romperia o controle por grupos em presença de cópias. Validação e
+calibração não foram usadas para ajustar transformações do treino; a
+validação de seleção foi usada para escolher checkpoints e comparar modelos.
+
+O notebook de auditoria inclui oito visualizações interpretadas.
+As imagens de treino eram RGB e de resolução única, mas variavam em
+brilho, contraste e nitidez. O processamento corrige a orientação EXIF
+e padroniza para RGB e $224\times224$, sem recuperar detalhes perdidos.
+O FaRL Base Patch16 ep16 \cite{farl} recebeu a transformação CLIP
+determinística e gerou 512 atributos por imagem em FP32, normalizados em
+norma $L_2$. O codificador foi congelado, sem aumento aleatório de dados. Recomputações
+independentes em GPU e CPU verificaram a extração dentro das tolerâncias do
+protocolo. A existência de vetores pré-computados do teste no cache não
+implica uso para treino, escolha de modelo, calibração ou avaliação.
+
+\subsection{Algoritmos e busca}
+
+A mediana das idades de treino é a referência constante para MAE. Os três
+algoritmos principais foram KNN, Random Forest e MLP. No KNN, o
+\textit{StandardScaler} foi ajustado dentro de cada fold; na floresta, os
+vetores FaRL foram usados sem escalonamento adicional. O MLP R0 tem tronco
+$512\to256\to512$ e 102 logits de idade treinados por entropia cruzada. A
+previsão é a esperança da distribuição de classes. A amostragem inversa
+por faixa de idade, calculada só no treino de cada ajuste, reduz a
+dominância das idades mais frequentes.
+
+A busca em grade foi feita nos folds congelados para comparar candidatos
+sob o mesmo orçamento de dados. No KNN, cruzamos $k\in\{3,5,11,21\}$ com
+pesos uniformes ou por distância euclidiana. Na floresta, fixamos 200
+árvores e variamos profundidade (12, 24 ou ilimitada) e mínimo por folha
+(1 ou 3). No MLP, cruzamos taxa de aprendizado ($10^{-3}$ ou
+$3\times10^{-4}$) com decaimento de pesos (0 ou $10^{-4}$), usando
+AdamW e lotes de 128. O menor MAE médio nos folds determinou cada
+configuração: KNN com $k=11$ e pesos por distância; floresta com
+profundidade 24 e mínimo 3 por folha; MLP com $3\times10^{-4}$ e sem
+decaimento. Foram 19 candidatos incluindo a mediana e 12 reajustes
+finais, nas sementes 17, 42 e 2026. Mediana e KNN são determinísticos.
+Nos reajustes do MLP, selecionou-se o melhor checkpoint por MAE com limite
+de 100 épocas, paciência de 10 e melhora mínima de 0,001 ano.
+
+\subsection{Reprodução reduzida e avaliação ampliada}
+
+R0 estima só idade; R4 acrescenta cabeças sigmoides com alvos
+$\mathrm{idade}<T$ para $T\in\{12,15,18,21\}$. A perda soma a entropia
+cruzada de idade com $0{,}25$ vezes a soma das perdas binárias. Para cada
+cabeça, casos próximos ao corte são omitidos apenas de sua perda no
+treino, mantendo-se todos os exemplos na perda de idade e na avaliação.
+Usamos entropia cruzada binária mascarada, não a \textit{focal loss}.
+
+Na campanha ampliada, acrescentamos 6.289 exemplos de treino do UTKFace
+e 4.112 da divisão oficial de treino APPA-REAL/CLAP2016 \cite{appa}
+(uma cópia exata do teste foi excluída). O total foi de 19.402 imagens
+de treino e 3.000 de seleção (1.500 por base). Avaliamos em 1.747 imagens
+adicionais do UTKFace, nas 1.978 do teste oficial CLAP2016 e nas 1.002
+do FG-NET \cite{fgnet}, de 82 pessoas. FG-NET não entrou no treino
+nem na calibração. A separação por identidade não é garantida.
+
+A comparação principal altera apenas as saídas do MLP: só idade
+ou idade mais quatro cabeças ($<12$, $<15$, $<18$, $<21$; variante D).
+Ambos usam treino balanceado e os mesmos dados. Como análise suplementar,
+adaptamos 18 das 24 configurações distintas das Tabelas 6 e 7 de
+\cite{gaul}. Seis exigiam CACD2000, indisponível. Não substituímos
+essa base. A variante F, controle da terceira contribuição, usa duas
+camadas com pesos independentes, largura 256 e omite idades próximas dos limiares
+na perda binária. A reprodução é reduzida, não uma réplica dos dados originais.
+
+Nas contribuições, mantivemos FaRL congelado e as mesmas partições
+e sementes de cada controle (17, 42 e 2026). O peso total da parte
+de menoridade foi mantido nas comparações 1 e 3. Cada escore de
+menoridade recebeu um corte para recall de pelo menos 99\% na
+calibração do UTKFace (1.499 imagens), aplicado sem reajustes na
+avaliação. Isso é uma meta de calibração, não uma garantia nas
+outras bases. Para limiares sem cabeça dedicada, usamos o negativo
+da idade estimada. As bases de avaliação ampliada já haviam sido
+consultadas na exploração do projeto; seus resultados não são
+confirmação final em um conjunto nunca consultado.
+
+\section{Resultados experimentais}
+
+Reportamos MAE em anos no recorte geral e entre 10 e 21 anos. Para
+classificação, um menor é positivo: falso adulto é um menor não
+detectado; falso menor é um adulto classificado abaixo do corte. O $F_2$
+privilegia recall, mas penaliza perda de precisão. Os cortes provisórios
+da Tabela~\ref{tab:base} e da comparação inicial R0/R4 foram ajustados para
+recall de pelo menos 99\% na mesma validação em que são reportados.
+São diagnósticos de seleção, não uma avaliação independente.
+
+\begin{table}[H]
+  \centering
+  \caption{MAE nos folds (CV) e métricas em \texttt{val\_select}. Valores de validação são médias de três sementes.}
+  \label{tab:base}
+  \begin{tabular}{lrrrr}
+    \toprule
+    Modelo & MAE CV & MAE geral $\pm$ DP & MAE 10--21 & $F_2$ $<18$ \\
+    \midrule
+    Mediana       & 14,89 & 15,21 $\pm$ 0,00 & 12,62 & 0,523 \\
+    KNN           &  5,34 &  5,33 $\pm$ 0,00 &  5,85 & 0,685 \\
+    Random Forest &  5,81 &  5,69 $\pm$ 0,01 &  6,19 & 0,747 \\
+    MLP R0        &  4,88 &  4,65 $\pm$ 0,05 &  3,52 & 0,795 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+O R0 teve menor MAE nos folds e na validação entre os três algoritmos
+principais. A diferença de 0,23 ano entre a média CV do R0 e a validação
+não quantifica sobreajuste: o ajuste final tem mais dados e outra regra de
+seleção de época. A mediana é uma referência deliberadamente simples,
+incapaz de variar a previsão por imagem. O Random Forest superou o KNN
+em $F_2$ abaixo de 18, apesar de ter MAE maior, ilustrando que uma
+melhor estimativa global não garante melhor classificação no corte.
+No ponto de alto recall, a mediana classificou todas as imagens como
+menores. Seu recall perfeito não representa separação entre classes.
+
+\subsection{R0 versus R4}
+
+O MAE geral mudou pouco (4,646 para 4,632 anos), mas o erro de 10 a 21
+anos passou de 3,517 para 3,689. Houve ganhos modestos no $F_2$ dos cortes
+12 e 15 e quedas de 0,114 e 0,089 nos cortes de 18 e 21, respectivamente.
+Em 18 anos, ambos tiveram 99,26\% de recall provisório médio, mas a taxa de
+adultos classificados como menores aumentou de 27,45\% no R0 para
+50,35\% no R4. A comparação reduzida não reproduziu o ganho no corte
+de 18 anos relatado pelo artigo. Diferenças de dados, rótulos, perdas e
+protocolo impedem atribuir a divergência a um único fator.
+
+\subsection{Reprodução ampliada}
+
+Na CLAP2016, no diagnóstico que igualou o recall em 99,21\% na
+própria base, o $F_2$ para $<18$ foi 0,7233 com só idade e
+0,7717 com quatro cabeças (D), na média das três sementes.
+Transferindo esses cortes ao FG-NET, os valores foram 0,9276 e
+0,9350, com recalls de 99,32\% e 98,33\%, respectivamente. O maior
+$F_2$ no FG-NET, portanto, não significa atingir a meta de recall.
+Com cortes independentes, fixados no
+UTKFace, o resultado na CLAP2016 se inverteu entre só idade e D:
+0,7809 contra 0,6687. O ganho depende da política de corte e da base.
+
+\subsection{Três contribuições}
+
+\begin{table}[H]
+\centering
+\caption{$F_2$ médio antes e depois de cada intervenção, com cortes
+  fixados na calibração UTKFace. Cada linha tem seu próprio controle.}
+\label{tab:contrib}
+\begin{tabular}{lccc}
+\toprule
+Intervenção e limiar & UTKFace extra & CLAP2016 & FG-NET \\
+\midrule
+Cinco faixas ($<18$) & $0{,}741\to0{,}765$ & $0{,}669\to0{,}697$ & $0{,}924\to0{,}923$ \\
+Idade aparente ($<18$) & $0{,}765\to0{,}771$ & $0{,}697\to0{,}715$ & $0{,}923\to0{,}927$ \\
+Cabeças de 13/16 (média) & não avaliado & $0{,}850\to0{,}735$ & $0{,}915\to0{,}932$ \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{1. Cinco faixas de idade.}
+A hipótese era impor a ordem lógica dos escores e reduzir os falsos
+alarmes em $<18$ no mesmo recall. Em relação a D, substituímos as quatro
+perguntas por uma saída de cinco classes: até 11, 12--14, 15--17, 18--20
+e 21 ou mais. A idade numérica permaneceu; para $<18$, somamos as três
+primeiras probabilidades. A soma acumulada eliminou inversões nas
+três bases e sementes, sem garantir coerência de decisões tomadas
+com cortes distintos. Com cortes fixos, o $F_2$ aumentou no UTKFace
+extra e na CLAP2016 e ficou praticamente igual no FG-NET
+(Tabela~\ref{tab:contrib}). Ao igualar o recall na própria base,
+houve 29 falsos alarmes a mais por rodada no UTKFace extra (queda
+de $F_2$ nas três sementes) e 14 a menos na CLAP2016 (ganho em
+duas sementes). A coerência melhorou; a detecção, não uniformemente.
+
+\paragraph{2. Idade aparente como tarefa auxiliar.}
+A hipótese era reduzir falsos alarmes sem piorar o recall.
+Ao modelo de cinco faixas, somamos uma perda auxiliar com peso
+0,25 para estimar a faixa de idade aparente, anotada por
+avaliadores, nas 4.112 imagens CLAP2016 de treino. O alvo
+principal continuou sendo a idade anotada como real. A cabeça
+auxiliar não é usada na inferência. Com corte fixo, houve cerca
+de 17, 67 e 13 falsos alarmes a menos por rodada nas três bases,
+respectivamente, sem queda no recall médio. No FG-NET, identificou
+os 640 menores nas três sementes. Com recall igualado, o $F_2$
+subiu de 0,805 para 0,811 no UTKFace extra e caiu de 0,776 para
+0,773 na CLAP2016. O ganho com corte fixo é promissor, mas não
+prova melhor discriminação em todo ponto de operação.
+
+\paragraph{3. Cabeças de 13 e 16 anos.}
+A hipótese foi que as cabeças sugeridas elevariam o $F_2$ médio
+desses dois limiares.
+Comparamos a variante F com suas quatro cabeças com outra que
+acrescenta as duas cabeças, mantendo o peso binário total em 1.
+A média caiu na CLAP2016 e subiu no FG-NET
+(Tabela~\ref{tab:contrib}); a hipótese não recebeu apoio
+consistente. Na campanha inicial, em outra configuração de
+perda, R4 versus R6 também reduziu o $F_2$ médio nos dois limiares,
+de 0,9420 para 0,9324, com desvios pareados negativos nas três
+sementes ($-0{,}0135$, $-0{,}0091$, $-0{,}0060$). Esse diagnóstico
+de seleção não deve ser confundido com a avaliação ampliada.
+
+Os deltas pareados mostraram variação entre sementes: na ordem UTKFace
+extra, CLAP2016 e FG-NET, os desvios-padrão do delta de $F_2$ foram
+0,0103, 0,0106 e 0,0031 para cinco faixas; 0,0147, 0,0151 e 0,0028
+para idade aparente. Para 13/16, foram 0,0016 na CLAP2016 e 0,0015
+no FG-NET. Os resultados por semente e os controles estão nas
+\href{https://github.com/gantonioo003/agelens-mlops/tree/main/reports/paper-replication}
+{tabelas experimentais} \cite{repo}. Três sementes não medem a
+incerteza sobre novas populações. Não combinamos 13/16 com a
+arquitetura de faixas e não selecionamos variante no teste reservado.
+
+\subsection{Seleção e calibração para a demonstração}
+
+O R0 foi selecionado pelo maior $F_2$ provisório médio abaixo de 18 anos
+entre os candidatos elegíveis; usou-se a semente de referência 42.
+Depois de congelar a seleção, fixamos os seis cortes na partição de
+calibração. Para 18 anos, o modelo de referência detectou 268 dos 270
+menores e sinalizou 401 dos 1.229 adultos. A matriz da
+Tabela~\ref{tab:cal} mostra o custo do ponto de alto recall: 99,26\% de
+recall, 40,06\% de precisão e 32,63\% de falsos positivos entre adultos
+\emph{na calibração}.
+Os mesmos dados ajustaram e descreveram os cortes. Não estimamos
+desempenho desse artefato de demonstração no teste reservado.
+
+\begin{table}[H]
+  \centering
+  \caption{Matriz de confusão em \texttt{val\_calibration}: R0, semente 42, corte de 18 anos.}
+  \label{tab:cal}
+  \begin{tabular}{lrr}
+    \toprule
+    Idade anotada & Predito abaixo de 18 & Predito a partir de 18 \\
+    \midrule
+    Abaixo de 18   & 268 &   2 \\
+    A partir de 18 & 401 & 828 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\section{Integração e verificação operacional}
+
+\begin{figure}[H]
+  \centering
+  \includegraphics[width=\linewidth]{arquitetura.pdf}
+  \caption{Fluxo operacional do AgeLens no Docker Compose. O dashboard lê resultados persistidos e consulta a saúde e a versão da API.}
+  \label{fig:arquitetura}
+\end{figure}
+
+No fluxo da Figura~\ref{fig:arquitetura}, um simulador gera a referência
+e os metadados da imagem, publicados via MQTT no Mosquitto. O consumidor
+valida a mensagem e grava o evento e a imagem no PostgreSQL, em vez de
+enviar os bytes pelo MQTT. O Airflow consulta a fila a cada minuto e
+chama a API FastAPI com o UUID original. A API carrega em CPU o R0
+\texttt{agelens-r0-v1} e o FaRL, valida os hashes e responde com idade,
+seis decisões, versão e tempo. O Airflow persiste o resultado, com
+retentativas limitadas e deduplicação. Uma rotina separada, opcional,
+prepara um recorte rotulado de treino sem reutilizar previsões da API
+como rótulos e sem disparar treino no início da pilha.
+
+Nos experimentos iniciais, o MLflow registra parâmetros, métricas por fold e semente, histórico de
+treino, checkpoints e procedência. Os KNNs ficam em armazenamento
+privado porque carregam vetores e rótulos de treino. Na API, o artefato
+R0 vem do run aprovado ou de sua cópia verificada importada para um
+MLflow novo, preservando o ID de origem sem registrar uma execução
+fictícia de treinamento. O painel Dash separa experimentos e operação;
+consulta dados persistidos e indica fila, falhas, latência p95,
+previsões e versão, sem mostrar a imagem. A latência exibida não inclui
+tempo em fila. A matriz suplementar registra no MLflow cada configuração
+e semente com seus parâmetros, métricas e pesos. As três contribuições
+têm 18 registros retrospectivos de avaliação (controle e intervenção,
+três sementes), vinculados por hash aos resultados e pesos originais;
+não são novos treinos. Nenhuma variante ampliada foi promovida para a API.
+
+A verificação em instalação Docker limpa usou somente um PNG sintético.
+Com a API desligada, o evento apareceu na fila e o painel sinalizou a
+indisponibilidade. Depois da recuperação, o fluxo agendado concluiu a
+inferência e o painel se atualizou sem recarregar a página. Na recriação
+dos contêineres com os mesmos volumes, API, PostgreSQL e MLflow
+preservaram estado; reenviar o UUID não duplicou o resultado. Esse
+ensaio demonstra integração, não acurácia em ambiente real. O
+\href{https://github.com/gantonioo003/agelens-mlops/blob/main/reports/task14/verification.json}
+{comprovante da integração} e as tabelas de validação fazem parte da
+estrutura do repositório \cite{repo}.
+
+\clearpage
+\section{Limitações, privacidade e conclusão}
+
+As bases de pesquisa não representam toda a variabilidade de câmeras,
+idades e contextos de uso. O FG-NET oferece avaliação externa, mas
+contém várias fotos por pessoa e já foi consultado na exploração.
+Não há análise de desempenho por subgrupo, verificação de identidade
+ou idade documental. A filtragem pode alterar a distribuição da amostra.
+O desvio entre sementes não quantifica a incerteza de generalização.
+Um falso adulto pode deixar um menor sem proteção; um falso menor
+pode restringir indevidamente um adulto. Os 401 falsos positivos na
+calibração ilustram por que a taxa de recall não basta para recomendar
+o uso do sistema.
+
+A LGPD dá atenção ao melhor interesse de crianças e adolescentes
+\cite{lgpd}, e o ECA Digital contextualiza a discussão sobre aferição
+de idade \cite{eca}. O trabalho não demonstra conformidade legal. Não
+houve captura de pessoas para a demonstração, difusão de rostos no
+dashboard ou publicação de imagens, vetores individuais e pesos.
+Os dados operacionais ficam locais, com política de retenção de sete dias.
+O protótipo não deve ser exposto à Internet nem usado como mecanismo
+de verificação etária ou de bloqueio de acesso.
+
+Em síntese, as cinco faixas corrigiram a incoerência entre escores;
+a idade aparente deu o melhor sinal de redução de falsos alarmes
+com o corte fixo; as cabeças de 13 e 16 anos não ajudaram
+consistentemente. O R0 continua na demonstração: integração do
+sistema não comprova validade para controle de acesso. Uma avaliação
+confirmatória com protocolo congelado e dados ainda não consultados
+é necessária antes de afirmar generalização.
+
+\begin{thebibliography}{99}
+
+\bibitem[Brasil 2018]{lgpd}
+Brasil (2018). Lei nº 13.709, de 14 de agosto de 2018. Lei Geral de
+Proteção de Dados Pessoais, art. 14.
+\href{https://www.planalto.gov.br/ccivil_03/_ato2015-2018/2018/lei/l13709compilado.htm}
+{Texto oficial}.
+
+\bibitem[Brasil 2025]{eca}
+Brasil (2025). Lei nº 15.211, de 17 de setembro de 2025. Estatuto Digital
+da Criança e do Adolescente.
+\href{https://www.planalto.gov.br/ccivil_03/_ato2023-2026/2025/lei/l15211.htm}
+{Texto oficial}.
+
+\bibitem[Gaul et al. 2025]{gaul}
+Gaul, C., Fidalgo, E., Alegre, E., Alaiz Rodríguez, R. e Pérez Corral, E.
+(2025). Underage Detection through a Multi-Task and MultiAge Approach for
+Screening Minors in Unconstrained Imagery.
+\href{https://arxiv.org/abs/2506.10689v2}{arXiv:2506.10689v2}.
+
+\bibitem[Rocha 2026]{repo}
+Rocha, G. A. O. (2026). AgeLens: código, protocolo e evidências
+experimentais. \url{https://github.com/gantonioo003/agelens-mlops}.
+
+\bibitem[Escalera et al. 2016]{appa}
+Escalera, S. et al. (2016). ChaLearn Looking at People and Faces
+of the World: Face Analysis Workshop and Challenge 2016.
+\href{https://chalearnlap.cvc.uab.es/dataset/26/description/}{APPA-REAL}.
+
+\bibitem[FG-NET s.d.]{fgnet}
+FG-NET (s.d.). The FG-NET Aging Database.
+\href{https://yanweifu.github.io/FG_NET_data/}{Descrição da base}.
+
+\bibitem[Zhang et al. 2017]{utkface}
+Zhang, Z., Song, Y. e Qi, H. (2017). Age Progression/Regression by
+Conditional Adversarial Autoencoder. In \textit{CVPR}.
+\href{https://susanqq.github.io/UTKFace/}{Página e termos do UTKFace}.
+
+\bibitem[Zheng et al. 2022]{farl}
+Zheng, Y. et al. (2022). General Facial Representation Learning in a
+Visual-Linguistic Manner. In \textit{CVPR}, p. 18697--18709.
+\href{https://openaccess.thecvf.com/content/CVPR2022/html/Zheng_General_Facial_Representation_Learning_in_a_Visual-Linguistic_Manner_CVPR_2022_paper.html}
+{Artigo}.
+
+\end{thebibliography}
+\end{document}

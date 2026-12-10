@@ -1,0 +1,8 @@
+services:
+  airflow:
+    environment:
+      AGELENS_ENABLE_TRAIN_PREP: "1"
+    volumes:
+      - ./configs/protocol-v1.json:/agelens/inputs/protocol.json:ro
+      - ./data/manifests/train.csv:/agelens/inputs/train.csv:ro
+      - ./data/processed/farl_ep16:/agelens/cache:ro

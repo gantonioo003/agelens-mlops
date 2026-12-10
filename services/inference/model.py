@@ -2,7 +2,6 @@
 
 import io
 import json
-from pathlib import Path
 from tempfile import TemporaryDirectory
 
 import numpy as np
@@ -11,10 +10,9 @@ from PIL import Image, ImageOps
 
 from agelens.age_mlp import AgeMLP, predict_age
 from agelens.farl import encode, encoder_state_sha256, file_sha256, load_encoder
-from agelens.tracking import tracking_client
+from services.inference.deployment import serving_checkpoint
 from services.ingest.contract import MAX_EDGE, MAX_IMAGE, Rejected
 
-MODEL_ARTIFACT = "model/age_mlp.pt"
 MEDIA = {"image/jpeg": "JPEG", "image/png": "PNG"}
 NOTICE = "Experimental estimate; not age verification or access control."
 
@@ -27,15 +25,8 @@ def load_head(root, protocol, reference):
     if reference["variant"] != "R0":
         raise ValueError("This version serves only the selected R0 architecture")
     training = protocol["training"]
-    client = tracking_client(root)
-    run_id = reference["run_id"]
-    run = client.get_run(run_id)
-    if run.info.status != "FINISHED" or run.data.params.get("variant") != "R0":
-        raise ValueError("The approved R0 run is not available")
     with TemporaryDirectory(dir=root / "runtime") as temp:
-        path = Path(client.download_artifacts(run_id, MODEL_ARTIFACT, temp))
-        if file_sha256(path) != reference["checkpoint_sha256"]:
-            raise ValueError("The served model checkpoint does not match its frozen hash")
+        path = serving_checkpoint(root, reference, temp)
         state = torch.load(path, weights_only=True, map_location="cpu")
     head = AgeMLP(training["shared_mlp_dimensions"], training["age_classes"])
     head.load_state_dict(state, strict=True)

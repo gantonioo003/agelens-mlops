@@ -1,0 +1,12 @@
+numpy==2.5.5
+pandas==3.1.1
+Pillow==13.0.0
+fastapi==0.165.0
+uvicorn==0.54.0
+mlflow-skinny==3.18.0
+torch @ https://download.pytorch.org/whl/cpu/torch-2.8.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
+torchvision @ https://download.pytorch.org/whl/cpu/torchvision-0.23.0%2Bcpu-cp312-cp312-manylinux_2_28_x86_64.whl
+clip @ https://github.com/openai/CLIP/archive/d05afc436d78f1c48dc0dbf8e5980a9d471f35f6.zip
+ftfy==6.3.1
+regex==2026.11.19
+setuptools==84.2.1

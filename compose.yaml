@@ -3,7 +3,7 @@ services:
   broker:
     image: eclipse-mosquitto:2@sha256:fa12172a051310efe5bcb7a6a11b77bd5faacb82cbacd7742aa758bf024fd8e4
     ports:
-      - "127.0.0.1:18883:1883"
+      - "127.0.0.1:${AGELENS_MQTT_PORT:-18883}:1883"
     volumes:
       - ./infra/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
       - mqtt_data:/mosquitto/data
@@ -27,11 +27,12 @@ services:
       retries: 10
   mlflow:
     build: .
-    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--backend-store-uri", "sqlite:////state/mlflow.db", "--serve-artifacts", "--artifacts-destination", "/state/artifacts"]
+    command: ["mlflow", "server", "--host", "0.0.0.0", "--port", "5000", "--workers", "1", "--backend-store-uri", "sqlite:////state/mlflow.db", "--serve-artifacts", "--artifacts-destination", "/state/artifacts"]
     environment:
       MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_SERVER_ALLOWED_HOSTS: "localhost:*,127.0.0.1:*,mlflow:5000"
     ports:
-      - "127.0.0.1:15000:5000"
+      - "127.0.0.1:${AGELENS_MLFLOW_PORT:-15000}:5000"
     volumes:
       - mlflow_data:/state
     healthcheck:
@@ -39,6 +40,36 @@ services:
       interval: 10s
       timeout: 5s
       retries: 20
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.api
+    environment:
+      AGELENS_CONTAINER_TRACKING_URI: http://mlflow:5000
+      MLFLOW_DISABLE_TELEMETRY: "true"
+      MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
+      MLFLOW_HTTP_REQUEST_TIMEOUT: "15"
+      MLFLOW_HTTP_REQUEST_MAX_RETRIES: "2"
+    restart: "on-failure:3"
+    ports:
+      - "127.0.0.1:${AGELENS_API_PORT:-18080}:8080"
+    volumes:
+      - type: bind
+        source: ./models
+        target: /workspace/models
+        read_only: true
+        bind:
+          create_host_path: false
+      - inference_data:/workspace/runtime/inference
+    depends_on:
+      mlflow:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/health', timeout=3)"]
+      start_period: 45s
+      interval: 5s
+      timeout: 4s
+      retries: 18
   ingestion:
     image: agelens-ingestion:local
     build:
@@ -75,7 +106,6 @@ services:
       ingestion:
         condition: service_healthy
   airflow:
-    profiles: ["orchestration"]
     build:
       context: .
       dockerfile: Dockerfile.airflow
@@ -88,26 +118,52 @@ services:
       AIRFLOW__CORE__SIMPLE_AUTH_MANAGER_USERS: agelens:admin
       AIRFLOW__API__WORKERS: "1"
       AIRFLOW__DAG_PROCESSOR__PARSING_PROCESSES: "1"
-      AGELENS_INFERENCE_URL: http://host.docker.internal:${AGELENS_API_PORT:-18080}
+      AGELENS_INFERENCE_URL: http://api:8080
+      AGELENS_ENABLE_TRAIN_PREP: "0"
       PGHOST: database
       PGDATABASE: agelens
       PGUSER: agelens
       PGPASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example and set POSTGRES_PASSWORD}
     ports:
-      - "127.0.0.1:18090:8080"
+      - "127.0.0.1:${AGELENS_AIRFLOW_PORT:-18090}:8080"
     volumes:
       - airflow_home:/opt/airflow
-      - ./configs/protocol-v1.json:/agelens/inputs/protocol.json:ro
-      - ./data/manifests/train.csv:/agelens/inputs/train.csv:ro
-      - ./data/processed/farl_ep16:/agelens/cache:ro
     depends_on:
       ingestion:
+        condition: service_healthy
+      api:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8080/api/v2/monitor/health', timeout=3)"]
       interval: 5s
       timeout: 5s
       retries: 36
+  dashboard:
+    build:
+      context: .
+      dockerfile: Dockerfile.dashboard
+    environment:
+      AGELENS_INFERENCE_URL: http://api:8080
+      AGELENS_REPORTS_DIR: /workspace/reports
+      PGHOST: database
+      PGDATABASE: agelens
+      PGUSER: agelens
+      PGPASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example and set POSTGRES_PASSWORD}
+    ports:
+      - "127.0.0.1:${AGELENS_DASHBOARD_PORT:-18505}:8050"
+    volumes:
+      - ./reports/task07:/workspace/reports/task07:ro
+      - ./reports/task09:/workspace/reports/task09:ro
+    depends_on:
+      database:
+        condition: service_healthy
+      api:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8050/health', timeout=3)"]
+      interval: 5s
+      timeout: 4s
+      retries: 12
   workspace-check:
     build: .
     profiles: ["check"]
@@ -123,3 +179,4 @@ volumes:
   postgres_data:
   mlflow_data:
   airflow_home:
+  inference_data:

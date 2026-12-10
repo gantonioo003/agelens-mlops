@@ -1,0 +1,111 @@
+"""Read-only projections for the operations and experiment views."""
+
+import csv
+import json
+import os
+from contextlib import closing
+from datetime import UTC, datetime
+from pathlib import Path
+from urllib.request import ProxyHandler, build_opener
+
+THRESHOLDS = (12, 13, 15, 16, 18, 21)
+FAMILIES = {"dummy": "Mediana", "knn": "KNN", "random_forest": "Random Forest", "mlp": "MLP R0"}
+REPO = Path(__file__).resolve().parents[2]
+STATS = """
+    SELECT count(*) AS received,
+           count(*) FILTER (WHERE status = 'completed') AS completed,
+           count(*) FILTER (WHERE status = 'failed') AS failed,
+           count(*) FILTER (WHERE status = 'pending') AS pending,
+           count(*) FILTER (WHERE status = 'processing') AS processing,
+           max(received_at) AS last_received_at
+    FROM ingest_events
+"""
+RESULT_STATS = """
+    SELECT percentile_cont(0.95) WITHIN GROUP (ORDER BY duration_ms) AS p95_ms,
+           max(processed_at) AS last_processed_at
+    FROM inference_results
+"""
+
+
+def operations():
+    import psycopg
+    from psycopg.rows import dict_row
+
+    with psycopg.connect(
+        connect_timeout=2,
+        row_factory=dict_row,
+        options="-c statement_timeout=2000 -c default_transaction_read_only=on",
+    ) as db:
+        db.execute("SET TRANSACTION ISOLATION LEVEL REPEATABLE READ READ ONLY")
+        events = db.execute(
+            "SELECT to_regclass('ingest_events') AS inbox, "
+            "to_regclass('inference_results') AS results"
+        ).fetchone()
+        if not events["inbox"]:
+            return None
+        stats = db.execute(STATS).fetchone()
+        results = {"p95_ms": None, "last_processed_at": None}
+        columns = ""
+        join = ""
+        if events["results"]:
+            results = db.execute(RESULT_STATS).fetchone()
+            columns = """, r.model_version, r.age_estimate_years, r.duration_ms,
+                            r.decisions, r.processed_at"""
+            join = "LEFT JOIN inference_results r USING (event_id)"
+        latest = db.execute(
+            f"""SELECT e.event_id, e.status, e.received_at {columns}
+                FROM ingest_events e {join}
+                ORDER BY e.received_at DESC, e.event_id DESC LIMIT 25"""
+        ).fetchall()
+    return {**stats, **results, "events": latest, "refreshed_at": datetime.now(UTC)}
+
+
+def api_health():
+    base = os.environ.get("AGELENS_INFERENCE_URL", "http://127.0.0.1:18080")
+    try:
+        opener = build_opener(ProxyHandler({}))
+        with closing(opener) as client, client.open(f"{base.rstrip('/')}/health", timeout=2) as res:
+            body = json.load(res)
+    except (OSError, ValueError):
+        return None
+    if not isinstance(body, dict) or body.get("status") != "ready":
+        return None
+    version = body.get("model_version")
+    return version if isinstance(version, str) and version else None
+
+
+def experiments(root=None):
+    root = Path(root or os.environ.get("AGELENS_REPORTS_DIR", REPO / "reports"))
+    baseline = json.loads((root / "task07/summary.json").read_text(encoding="utf-8"))
+    contribution = json.loads((root / "task09/outcome.json").read_text(encoding="utf-8"))
+    metrics = contribution["metrics"]
+    with (root / "task09/paired_summary.csv").open(encoding="utf-8", newline="") as report:
+        paired = {row["metric"]: row for row in csv.DictReader(report)}
+    primary = metrics["val_select_primary_mean_f2_13_16"]
+    return {
+        "baselines": [
+            {
+                "name": FAMILIES[row["family"]],
+                "mae": row["val_select_mae_years_mean"],
+                "mae_std": row["val_select_mae_years_std"],
+                "mae_10_21": row["val_select_age10_21_mae_years_mean"],
+            }
+            for row in baseline["models"]
+        ],
+        "thresholds": [
+            {
+                "threshold": threshold,
+                "f2": metrics[f"val_select_provisional_recall_lt{threshold}_f2"],
+                "r4_recall": float(
+                    paired[f"val_select_provisional_recall_lt{threshold}_recall"]["r4_mean"]
+                ),
+                "r6_recall": float(
+                    paired[f"val_select_provisional_recall_lt{threshold}_recall"]["r6_mean"]
+                ),
+            }
+            for threshold in THRESHOLDS
+        ],
+        "primary": primary,
+        "mae": metrics["val_select_mae_years"],
+        "mae_10_21": metrics["val_select_age10_21_mae_years"],
+    }

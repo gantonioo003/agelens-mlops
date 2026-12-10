@@ -1,0 +1,45 @@
+{
+  "dataset": "clap2016",
+  "source_url": "https://data.chalearnlap.cvc.uab.cat/AppaRealAge/appa-real-release.zip",
+  "archive_sha256": "e1c25af4cd36269f69505ad9419fef639bdc92c8fff90280ebad67805553a307",
+  "photos_total": 7591,
+  "splits": {
+    "train": {
+      "photos": 4113,
+      "ages_15_to_25": 1225,
+      "under_18": 824,
+      "image_kinds": {
+        "crop": 4113
+      },
+      "exact_pixel_matches_with_utkface": 0,
+      "manifest_sha256": "e18047ea67db68b520060d33453aca654badf63153971c8dccc586d64ec977f8"
+    },
+    "validation": {
+      "photos": 1500,
+      "ages_15_to_25": 445,
+      "under_18": 299,
+      "image_kinds": {
+        "crop": 1500
+      },
+      "exact_pixel_matches_with_utkface": 0,
+      "manifest_sha256": "b5cf3a41e0fe4f3d652fa02e21aef97f71fe406ed10ea22a360a31d6617e0527"
+    },
+    "test": {
+      "photos": 1978,
+      "ages_15_to_25": 426,
+      "under_18": 380,
+      "image_kinds": {
+        "crop": 1978
+      },
+      "exact_pixel_matches_with_utkface": 0,
+      "manifest_sha256": "f6e29ec54957014a66565b1032e844d1119b2cc02c7b97b857622ab7f74094b2"
+    }
+  },
+  "exact_pixel_groups_crossing_own_splits": 1,
+  "models_trained_or_evaluated": false,
+  "fit_manifest": {
+    "photos": 4112,
+    "removed_exact_matches_to_own_holdouts": 1,
+    "manifest_sha256": "a58e6546c4134edbe1d6bb1da5af5330f3063c313158388dcb7fbc0c6b9f8881"
+  }
+}

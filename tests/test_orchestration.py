@@ -1,4 +1,5 @@
 import json
+from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
 from uuid import uuid4
@@ -6,8 +7,22 @@ from uuid import uuid4
 import numpy as np
 import pytest
 
+from services.orchestration import operational
 from services.orchestration.operational import fail
 from services.orchestration.training_data import prepare_training, sha256
+
+
+def test_operational_inference_only_uses_internal_compose_api(monkeypatch):
+    with monkeypatch.context() as patch:
+        patch.setenv("AGELENS_INFERENCE_URL", "http://host.docker.internal:18080")
+        with pytest.raises(ValueError, match="internal Compose API"):
+            operational.process_pending()
+    commands = []
+    db = SimpleNamespace(execute=commands.append)
+    monkeypatch.setattr(operational, "connect", lambda: nullcontext(db))
+    monkeypatch.setenv("AGELENS_INFERENCE_URL", "http://api:8080")
+    assert operational.process_pending(limit=0)["completed"] == 0
+    assert commands == [operational.SCHEMA]
 
 
 def test_failure_status_and_backoff_are_bounded():

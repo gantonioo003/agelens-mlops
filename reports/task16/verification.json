@@ -1,0 +1,12 @@
+{
+  "synthetic_event_id": "3334b670-bbe7-4e34-9659-f6548c36a16d",
+  "automatic_dashboard_refresh": true,
+  "manual_dag_trigger": false,
+  "database_api_and_dashboard_match": true,
+  "model_version": "agelens-r0-v1",
+  "received_delta_at_least_one": true,
+  "completed_delta_at_least_one": true,
+  "desktop_and_mobile_no_page_overflow": true,
+  "validation_threshold_rows": 6,
+  "reserved_test_used": false
+}

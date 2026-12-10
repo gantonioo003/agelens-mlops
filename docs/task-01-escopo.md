@@ -3,6 +3,9 @@
 
 Documento de planejamento - 23/11/2026. Nenhum treinamento realizado nesta etapa.
 
+Registro histórico do escopo inicial. Os dados efetivamente usados, as três
+contribuições e os resultados estão no [relatório SBC final](../reports/Relatorio_AgeLens_SBC.pdf).
+
 ### O que ja esta definido
 - Projeto complementar de Aprendizagem de Maquina; o participante nao cursa Projeto 6.
 - Formato: individual; o aluno informou que o professor ja permite essa modalidade.

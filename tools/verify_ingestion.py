@@ -18,7 +18,7 @@ def compose(*args, stdin=None):
         cwd=ROOT,
         check=True,
         capture_output=True,
-        text=True,
+        encoding="utf-8",
         input=stdin,
         timeout=125,
     )

@@ -19,10 +19,10 @@ A API aceita `X-Event-ID`: o mesmo ID com os mesmos bytes e tipo retorna o resul
 
 ## Executar localmente
 
-Inicie a API da task 11 em um terminal e deixe-a ativa. O Airflow no Docker Desktop acessa a API pelo host, sem abrir novas portas na rede. Em outro terminal, com a base e o cache das tasks anteriores disponiveis:
+Depois do [preparo inicial da task 14](task-14-compose.md#preparo-inicial), o Airflow usa a API na rede interna do Compose. Para reproduzir também a preparação rotulada desta etapa, habilite o complemento de pesquisa com o cache e o manifest de treino aprovados:
 
 ```powershell
-docker compose up -d --build --wait airflow
+docker compose -f compose.yaml -f compose.research.yaml up -d --build --wait --wait-timeout 180 airflow
 .\.venv\Scripts\python.exe -m tools.verify_orchestration
 ```
 

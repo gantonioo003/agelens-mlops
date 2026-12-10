@@ -1,0 +1,25 @@
+{
+  "fresh_project_and_volumes": true,
+  "containers": [
+    "broker",
+    "database",
+    "mlflow",
+    "ingestion",
+    "api",
+    "airflow",
+    "dashboard",
+    "simulator_on_demand"
+  ],
+  "container_to_container_mlflow_and_api": true,
+  "verified_checkpoint_import_reused": true,
+  "mlflow_original_run_id": "6d23b37765bc45bdb41e46720a93ccbd",
+  "synthetic_event_id": "cab7526a-44ff-40b6-b4e6-b7b3d1cb76b3",
+  "model_version": "agelens-r0-v1",
+  "api_outage_shown_and_event_recovered": true,
+  "dashboard_refreshed_before_page_reload": true,
+  "postgresql_api_mlflow_persisted_after_recreation": true,
+  "duplicate_mqtt_event_did_not_create_another_result": true,
+  "manual_dag_trigger": false,
+  "trained": false,
+  "reserved_test_used": false
+}
