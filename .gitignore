@@ -227,7 +227,10 @@ __marimo__/
 /data/interim/
 /data/processed/
 /data/manifests/
-/models/
+/models/*
+!/models/serving/
+/models/serving/*
+!/models/serving/head.pt
 /mlruns/
 /mlartifacts/
 /runtime/

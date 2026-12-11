@@ -79,13 +79,9 @@ a demonstração interativa atual usa o combinado.
 - [ ] Fazer commit e push das alterações finais e conferir que o PDF atualizado,
   a apresentação, Dockerfile.api, compose.yaml e as evidências abriram no GitHub.
 - [x] Publicar o Google Sites e inserir seu endereço público no README.
-- [ ] Combinar com o professor como executar o modelo em uma instalação nova,
-  pois o checkpoint combinado e os pesos não vão no Git. Use o
-  [preparo documentado](task-14-compose.md#preparo-inicial) e transferência
-  privada autorizada quando necessária. Com a cópia recebida, rode
-  `python tools/install_demo_checkpoint.py "caminho/head.pt"` na raiz do clone.
-  O instalador confere o SHA-256 e não sobrescreve um arquivo divergente. Não inclua dados, credenciais,
-  vetores individuais ou pesos na submissão.
+- [ ] Em uma instalação nova, seguir o [preparo documentado](task-14-compose.md#preparo-inicial).
+  O checkpoint combinado vem no clone para pesquisa não comercial. Obter o FaRL da fonte oficial
+  e criar um `.env` próprio; não compartilhar fotos, vetores individuais ou credenciais.
 - [ ] Para a apresentação de 7 a 10 minutos, manter Docker
   Desktop, dashboard e MLflow prontos para o ensaio.
 - [ ] Depois de checar a versão remota, entregar no Classroom **somente**

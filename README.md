@@ -26,13 +26,7 @@ Projeto acadêmico que investiga se estimar a idade de um rosto e responder a pe
 
 **Requisitos:** Docker Compose v2 com contêineres Linux x86-64. A API roda em CPU. Siga o [preparo inicial](docs/task-14-compose.md#preparo-inicial) para configurar o arquivo privado `.env` e obter os pesos oficiais do FaRL.
 
-A API usa o **combinado** (cinco faixas + idade aparente + 13/16, semente 2026). Em um clone novo sem o run original no MLflow, peça uma cópia autorizada do checkpoint `head.pt` do run `2942762780aa496fa698864eab3464a5`. Instale com Python 3.11+; o instalador confere o SHA-256:
-
-~~~powershell
-python tools/install_demo_checkpoint.py "caminho/head.pt"
-~~~
-
-**Contato para executar a demo em outro computador:** para solicitar acesso ao arquivo `head.pt` para uso acadêmico, escreva para Gabriel Antonio de Oliveira Rocha: [gabriel.antonio.de.oliveira.rocha@gmail.com](mailto:gabriel.antonio.de.oliveira.rocha@gmail.com). Não é necessário compartilhar senhas ou o arquivo `.env`.
+O clone já inclui o [checkpoint combinado do AgeLens](models/serving/head.pt) (cinco faixas + idade aparente + perguntas de 13/16, semente 2026). **Uso exclusivo para pesquisa não comercial.** Não é necessário pedir o arquivo por e-mail, baixar as bases, repetir o treino ou acessar o MLflow original. Na primeira inicialização, a API verifica o SHA-256 e importa o checkpoint no MLflow local. Os pesos do FaRL continuam sendo obtidos separadamente da fonte oficial.
 
 Depois do preparo, basta um comando para construir e subir a pilha:
 
@@ -44,7 +38,7 @@ docker compose up -d --build --wait --wait-timeout 180
 
 **Sem terminal:** em **Operação → Analisar uma foto**, escolha uma foto autorizada ou sintética, selecione o corte para menores de 18 e clique em **Analisar**. Em **Eventos recentes → Ver detalhes**, compare as duas decisões para a mesma pontuação. O corte próprio usa a validação UTKFace; o médio combina UTKFace e CLAP. O envio usa MQTT, com armazenamento local da imagem no PostgreSQL. Nenhum resultado comprova idade.
 
-Para reproduzir a demo histórica R0, use `AGELENS_DEMO_MODEL=r0` no `.env`, o instalador acima com `age_mlp.pt` e o simulador por terminal. Para testar por terminal em qualquer modo, coloque uma imagem sintética chamada `exemplo.png` em `runtime/ingest/inbox/` e execute:
+Somente para reproduzir a demo histórica R0: use `AGELENS_DEMO_MODEL=r0` no `.env`, instale uma cópia autorizada de `age_mlp.pt` com `tools/install_demo_checkpoint.py` e use o simulador por terminal. Para testar por terminal em qualquer modo, coloque uma imagem sintética chamada `exemplo.png` em `runtime/ingest/inbox/` e execute:
 
 ~~~powershell
 docker compose run --rm simulator python -m services.ingest.simulator --image exemplo.png
@@ -102,7 +96,7 @@ Os cortes das contribuições foram fixados na calibração do UTKFace com alvo 
 
 | Material | Conteúdo |
 | --- | --- |
-| [Dados e condições de uso](docs/data-sources.md) | Origem das bases e dos pesos. O Git não distribui fotos, pesos, representações individuais nem credenciais. |
+| [Dados e condições de uso](docs/data-sources.md) | Origem das bases e dos pesos. Só o checkpoint combinado é distribuído; fotos, representações individuais, outros pesos e credenciais ficam fora do Git. |
 | [Notebook de EDA](notebooks/04_auditoria_eda.ipynb) e [protocolo](configs/protocol-v1.json) | Limpeza, oito visualizações interpretadas e partições congeladas. |
 | [Extração FaRL](docs/task-05-features-farl.md) e [comparação inicial](docs/task-07-comparacao.md) | Ambiente GPU, features congeladas, baseline da mediana e comparação entre KNN, Random Forest e MLP. |
 | [Matriz suplementar](reports/paper-replication/matriz-final.md) | 18 configurações com três sementes; seis configurações que exigiam CACD2000 não foram executadas. |

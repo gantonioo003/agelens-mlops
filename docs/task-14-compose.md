@@ -16,20 +16,10 @@
    ~~~
 
    Nesse comando, use o ambiente do projeto com as dependências já instaladas.
-4. **Instale o modelo combinado no computador novo.** Na máquina de origem, o
-   arquivo aprovado fica em `models/serving/head.pt`. Ele também está no MLflow
-   original, no run `2942762780aa496fa698864eab3464a5`, em **Artifacts → model → head.pt**.
-   Obtenha uma cópia por um canal autorizado. No novo clone, a partir da raiz,
-   execute com Python 3.11 ou superior (substitua o caminho pelo da cópia recebida):
-
-   ~~~powershell
-   python tools/install_demo_checkpoint.py "caminho/head.pt"
-   ~~~
-
-   O instalador confere o SHA-256 e deve mostrar `Checkpoint conferido: head.pt`.
-   O destino é `models/serving/head.pt`. Não é necessário treinar, baixar o dataset nem
-   copiar o banco do MLflow. Sem o checkpoint aprovado ou o run no MLflow da pilha,
-   a API não fica pronta. Não publique pesos, fotos, volumes nem o `.env` no Git.
+4. **O modelo combinado já vem no clone**, em [models/serving/head.pt](../models/serving/head.pt),
+   exclusivamente para pesquisa não comercial. Ao iniciar, a API confere o SHA-256 definido
+   em [deployment-combined.json](../configs/deployment-combined.json). Se o MLflow estiver vazio,
+   importa o arquivo local; o ID do treino original identifica sua origem, não uma dependência remota.
 
    **Somente para a versão histórica R0:** `age_mlp.pt` e a opção `--export-checkpoint`
    pertencem ao R0, não ao modelo combinado. Não são necessários no preparo padrão.

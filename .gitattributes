@@ -1,3 +1,4 @@
 # Keep byte-based provenance hashes stable across Windows and Linux checkouts.
 *.py text eol=lf
 /configs/*.json text eol=lf
+/models/serving/head.pt binary

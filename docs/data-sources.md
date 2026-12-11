@@ -8,7 +8,11 @@ Origem alternativa rastreada: https://huggingface.co/datasets/py97/UTKFace-Cropp
 
 Usar revisao fixa e SHA-256 do Git LFS registrados em configs/assets.json. Esse hash confere a integridade em relacao ao espelho; nao prova consentimento das pessoas ou equivalencia exata com a distribuicao original. Conferir nomes e rotulos antes da EDA. A tag MIT do espelho nao substitui as restricoes originais: pesquisa nao comercial e direitos das imagens dos respectivos titulares.
 
-Os rotulos sao estimativas revisadas, nao idade documental. Nao publicar rostos, imagens ou manifests individuais no GitHub. Demonstracao local restrita a finalidade academica, sem captura de pessoas reais e sem decisao automatizada de acesso. Dados brutos, features e pesos devem permanecer em pastas ignoradas pelo Git e ser removidos quando nao forem mais necessarios ao projeto, respeitando orientacoes institucionais.
+Os rotulos sao estimativas revisadas, nao idade documental. Nao publicar rostos, imagens ou manifests individuais no GitHub. Demonstracao local restrita a finalidade academica, sem captura de pessoas reais e sem decisao automatizada de acesso. Dados brutos, features e pesos de terceiros permanecem em pastas ignoradas pelo Git.
+
+## Checkpoint do AgeLens
+
+[head.pt](../models/serving/head.pt) contém apenas os parâmetros do modelo combinado do AgeLens. **Uso exclusivo para pesquisa não comercial.** Foi treinado com [UTKFace](https://susanqq.github.io/UTKFace/) e [APPA-REAL](https://chalearnlap.cvc.uab.cat/dataset/26/description/) (CLAP2016 no projeto). A distribuição deste checkpoint não inclui as bases nem concede direitos sobre as imagens ou sobre o FaRL. A estimativa não comprova idade e não deve ser usada para controle de acesso.
 
 ## FaRL e CLIP
 
