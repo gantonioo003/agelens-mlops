@@ -43,7 +43,7 @@ services:
   api:
     build:
       context: .
-      dockerfile: Dockerfile.api
+      dockerfile: docker/Dockerfile.api
     environment:
       AGELENS_CONTAINER_TRACKING_URI: http://mlflow:5000
       AGELENS_DEMO_MODEL: ${AGELENS_DEMO_MODEL:-combined}
@@ -75,7 +75,7 @@ services:
     image: agelens-ingestion:local
     build:
       context: .
-      dockerfile: Dockerfile.ingest
+      dockerfile: docker/Dockerfile.ingest
     restart: unless-stopped
     environment:
       MQTT_HOST: broker
@@ -110,7 +110,7 @@ services:
   airflow:
     build:
       context: .
-      dockerfile: Dockerfile.airflow
+      dockerfile: docker/Dockerfile.airflow
     command: ["standalone"]
     environment:
       AIRFLOW__CORE__DAGS_FOLDER: /agelens/airflow_dags
@@ -143,7 +143,7 @@ services:
   dashboard:
     build:
       context: .
-      dockerfile: Dockerfile.dashboard
+      dockerfile: docker/Dockerfile.dashboard
     environment:
       AGELENS_INFERENCE_URL: http://api:8080
       AGELENS_REPORTS_DIR: /workspace/reports

@@ -28,11 +28,11 @@ try {
             & $EnvPython -m pip install 'torch==2.8.0+cpu' 'torchvision==0.23.0+cpu' --index-url https://download.pytorch.org/whl/cpu
         }
         if ($LASTEXITCODE) { throw 'CPU PyTorch installation failed' }
-        if (Test-Path -LiteralPath 'requirements-windows.lock') {
+        if (Test-Path -LiteralPath 'requirements/windows.lock') {
             if (Test-Path -LiteralPath 'runtime/uv.exe') {
-                & './runtime/uv.exe' pip install --python $EnvPython --link-mode copy -r requirements-windows.lock
+                & './runtime/uv.exe' pip install --python $EnvPython --link-mode copy -r requirements/windows.lock
             } else {
-                & $EnvPython -m pip install -r requirements-windows.lock
+                & $EnvPython -m pip install -r requirements/windows.lock
             }
         } else {
             & $EnvPython -m pip install -r requirements.txt

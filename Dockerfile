@@ -7,7 +7,7 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     PIP_NO_CACHE_DIR=1
 WORKDIR /workspace
 RUN useradd --create-home --uid 10001 agelens
-COPY requirements-runtime.lock /tmp/requirements-runtime.lock
+COPY requirements/runtime.lock /tmp/requirements-runtime.lock
 RUN --mount=type=cache,target=/root/.cache/uv uv pip install --system --link-mode copy -r /tmp/requirements-runtime.lock
 COPY --chown=agelens:agelens configs ./configs
 COPY --chown=agelens:agelens scripts ./scripts

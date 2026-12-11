@@ -26,7 +26,7 @@ Usar Python 3.12 de 64 bits e Docker Desktop com containers Linux. Na raiz do re
 
 Se o comando python nao apontar para uma instalacao funcional de Python 3.12, passar o caminho absoluto do executavel no parametro -Python. O ambiente ja preparado neste computador fica em .venv; nao copiar essa pasta para outra maquina.
 
-O setup preserva credenciais existentes e gera .env privado se necessario. requirements-windows.lock registra as versoes do ambiente Windows verificado; requirements.txt declara as dependencias diretas. O lock Windows nao deve ser usado como lock Linux. O ambiente local usa PyTorch CPU, sem depender de GPU.
+O setup preserva credenciais existentes e gera .env privado se necessario. requirements/windows.lock registra as versoes do ambiente Windows verificado; requirements.txt declara as dependencias diretas. O lock Windows nao deve ser usado como lock Linux. O ambiente local usa PyTorch CPU, sem depender de GPU.
 
 ### Dados e pesos
 - Ler docs/data-sources.md antes da aquisicao. Executar .venv/Scripts/python.exe -m scripts.prepare_assets --accept-research-terms.
@@ -59,13 +59,13 @@ Os comandos gravam acquisition.json, asset-check.json, environment.json, backbon
 ---
 
 # 03 | Resultados observados
-- Python local 3.12.14; ambiente cientifico instalado e pacote agelens-mlops 0.1.0 importavel. Dependencias sem conflitos segundo pip check. Versoes fixadas em requirements-windows.lock.
+- Python local 3.12.14; ambiente cientifico instalado e pacote agelens-mlops 0.1.0 importavel. Dependencias sem conflitos segundo pip check. Versoes fixadas em requirements/windows.lock.
 - PyTorch 2.8.0+cpu e torchvision 0.23.0+cpu; CUDA nao disponivel no ambiente instalado. MLflow 3.18.0 no cliente e servidor.
 - FaRL oficial carregado com pesos congelados: saida sintetica de formato [1,512], finita, sem treinamento. Apenas modulos auxiliares do pre-treinamento mascarado foram ignorados; os pesos do encoder CLIP foram carregados estritamente, sem camadas aleatorias faltantes.
 - UTKFace: arquivo com hash esperado, 23.708 JPGs; 23.705 nomes com rotulos interpretaveis, 3 inconsistentes e 32 imagens da amostra tecnica decodificadas. Ainda nao e auditoria completa.
 - Dez testes unitarios aprovados; Ruff aprovado; configuracao Compose valida. O GitHub Actions ainda nao foi executado, pois nao houve push.
 - Broker e banco saudaveis; publicacao/recepcao MQTT confirmada, SELECT 1 retornou 1 e saude HTTP do MLflow retornou 200.
-- Imagens oficiais fixadas por digest; versoes Linux da infraestrutura em requirements-runtime.lock. Credenciais, imagens e pesos excluidos do Git e do contexto de build.
+- Imagens oficiais fixadas por digest; versoes Linux da infraestrutura em requirements/runtime.lock. Credenciais, imagens e pesos excluidos do Git e do contexto de build.
 
 Status: tasks 01, 02 e 03 concluidas no escopo definido. Nao houve treinamento, extracao das features do dataset, commit ou push. A task 04 permanece por fazer.
 

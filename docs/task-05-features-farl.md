@@ -30,7 +30,7 @@ A identidade do cache vincula configuracao, checkpoint, manifests, versoes das b
 
 ## Comandos
 
-O ambiente CPU da task 03 e preservado. A extracao usa um ambiente separado, runtime/gpu-env, com Python 3.12, PyTorch 2.8.0 + CUDA 12.8 e torchvision 0.23.0. As URLs oficiais e hashes dos wheels estao em requirements-features-gpu.txt; requirements-features-gpu.lock congela os 35 pacotes do ambiente efetivamente validado. E necessario driver NVIDIA compativel; nao ha fallback silencioso para CPU.
+O ambiente CPU da task 03 e preservado. A extracao usa um ambiente separado, runtime/gpu-env, com Python 3.12, PyTorch 2.8.0 + CUDA 12.8 e torchvision 0.23.0. As URLs oficiais e hashes dos wheels estao em requirements/features-gpu.txt; requirements/features-gpu.lock congela os 35 pacotes do ambiente efetivamente validado. E necessario driver NVIDIA compativel; nao ha fallback silencioso para CPU.
 
 Na raiz do projeto:
 

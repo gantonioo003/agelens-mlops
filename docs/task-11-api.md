@@ -24,7 +24,7 @@ Envie os bytes do arquivo diretamente com `Content-Type: image/png` ou `image/jp
 Com a base cientifica da task 03, assets da task 05 e MLflow local disponivel:
 
 ```powershell
-.\.venv\Scripts\python.exe -m pip install -r requirements-api.txt
+.\.venv\Scripts\python.exe -m pip install -r requirements/api.txt
 .\.venv\Scripts\python.exe -m services.inference.prepare
 .\.venv\Scripts\python.exe -m services.inference.api
 ```

@@ -12,10 +12,10 @@ $env:UV_CACHE_DIR = Join-Path $Root 'runtime/uv-cache'
 Push-Location -LiteralPath $Root
 try {
     $GpuPython = Join-Path $Root 'runtime/gpu-env/Scripts/python.exe'
-    $Requirements = if (Test-Path -LiteralPath 'requirements-features-gpu.lock') {
-        'requirements-features-gpu.lock'
+    $Requirements = if (Test-Path -LiteralPath 'requirements/features-gpu.lock') {
+        'requirements/features-gpu.lock'
     } else {
-        'requirements-features-gpu.txt'
+        'requirements/features-gpu.txt'
     }
     if (-not (Test-Path -LiteralPath $GpuPython)) {
         & $Python -c 'import sys; assert sys.version_info[:2] == (3,12), "Use Python 3.12"'

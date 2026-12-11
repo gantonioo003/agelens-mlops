@@ -32,7 +32,7 @@ No MLflow, foram gravados tres runs de treino R4, cada um ligado ao R0 da mesma 
 Com o MLflow local ativo e o ambiente CUDA da task 05:
 
 ```powershell
-.\runtime\gpu-env\Scripts\python.exe -m pip install -r requirements-task08.txt
+.\runtime\gpu-env\Scripts\python.exe -m pip install -r requirements/task08.txt
 .\runtime\gpu-env\Scripts\python.exe -m scripts.compare_r4
 .\runtime\gpu-env\Scripts\python.exe -m scripts.compare_r4 --verify
 ```

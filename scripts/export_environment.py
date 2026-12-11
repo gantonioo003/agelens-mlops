@@ -28,7 +28,7 @@ def main():
             )
         else:
             lines.append(f"{name}=={version}")
-    (ROOT / "requirements-windows.lock").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    (ROOT / "requirements/windows.lock").write_text("\n".join(lines) + "\n", encoding="utf-8")
     report = {
         "python": platform.python_version(),
         "os": platform.system(),

@@ -77,7 +77,7 @@ a demonstração interativa atual usa o combinado.
 ## Antes de enviar
 
 - [ ] Fazer commit e push das alterações finais e conferir que o PDF atualizado,
-  a apresentação, Dockerfile.api, compose.yaml e as evidências abriram no GitHub.
+  a apresentação, docker/Dockerfile.api, compose.yaml e as evidências abriram no GitHub.
 - [x] Publicar o Google Sites e inserir seu endereço público no README.
 - [ ] Em uma instalação nova, seguir o [preparo documentado](task-14-compose.md#preparo-inicial).
   O checkpoint combinado vem no clone para pesquisa não comercial. Obter o FaRL da fonte oficial

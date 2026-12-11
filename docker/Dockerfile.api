@@ -1,6 +1,6 @@
 FROM python:3.12-slim@sha256:5e2bdb1b0d542d5039cffb8181c65930093949194a65c365dfb1b0fe13a4fa5b AS dependencies
 COPY --from=ghcr.io/astral-sh/uv:0.13.9@sha256:d3b601f0c7b118bc1753febf7c41cc80981df678445e0254284eecf84db79a7d /uv /usr/local/bin/uv
-COPY requirements-serving-linux.txt /tmp/requirements-serving-linux.txt
+COPY requirements/serving-linux.txt /tmp/requirements-serving-linux.txt
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv pip install --system --link-mode copy -r /tmp/requirements-serving-linux.txt \
     && uv pip check --system
