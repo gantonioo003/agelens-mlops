@@ -5,7 +5,7 @@ import os
 from datetime import UTC
 from pathlib import Path
 
-from dash import Dash, Input, Output, dcc, html
+from dash import Dash, Input, Output, State, dcc, html, no_update
 from psycopg import Error
 
 from services.dashboard.data import THRESHOLDS, api_health, experiments, final_research, operations
@@ -85,39 +85,68 @@ def event_row(event):
     age = event.get("age_estimate_years")
     latency = event.get("duration_ms")
     event_id = str(event["event_id"])
-    return html.Tr(
+    row = html.Tr(
         [
             html.Td(html.Code(event_id[:8], title=event_id)),
             html.Td(badge(STATES.get(event["status"], event["status"]), event["status"])),
             html.Td(f"{number(age)} anos" if age is not None else "—", id=f"age-{event_id}"),
             html.Td(datetime_text(event["received_at"])),
+            html.Td(reference_text(event)),
             html.Td(
                 html.Details(
                     [
-                        html.Summary("Ver detalhes"),
-                        html.Div(
-                            [
-                                html.Div(
-                                    [
-                                        html.Code(event_id, id=f"uuid-{event_id}"),
-                                        dcc.Clipboard(target_id=f"uuid-{event_id}", title="Copiar código do evento"),
-                                    ],
-                                    className="event-code",
-                                ),
-                                html.Div(["Modelo: ", html.Code(event.get("model_version") or "—", className="version")]),
-                                html.Div(f"Recebido: {datetime_text(event['received_at'])}", className="mobile-received"),
-                                html.Div(f"Inferência: {number(latency)} ms" if latency is not None else "Inferência: —"),
-                                age_flags(event.get("decisions")),
-                            ],
-                            className="event-details",
-                        ),
+                        html.Summary("Ver detalhes", **{"aria-controls": f"details-{event_id}"}),
                     ],
                 )
             ),
         ],
         id=f"event-{event_id}",
+        key=f"event-{event_id}",
         **{"data-status": event["status"]},
     )
+    decisions = event.get("decisions") or {}
+    metadata = [
+        ("Modelo", event.get("model_version") or "—"),
+        ("Recebido em", datetime_text(event["received_at"])),
+        ("Tempo de inferência", f"{number(latency)} ms" if latency is not None else "—"),
+        ("Código do evento", html.Div([
+            html.Code(event_id, id=f"uuid-{event_id}"),
+            dcc.Clipboard(target_id=f"uuid-{event_id}", title="Copiar código do evento"),
+        ], className="event-code")),
+    ]
+    expanded = html.Tr(html.Td([
+        policy_details(decisions) if decisions.get("18", {}).get("policies")
+        else html.Div([html.Strong("Limites de idade"), age_flags(decisions)]) if decisions else None,
+        html.Dl([html.Div([html.Dt(label), html.Dd(value)]) for label, value in metadata],
+                className="event-meta"),
+    ], colSpan=6), className="event-expanded", id=f"details-{event_id}", key=f"details-{event_id}")
+    return row, expanded
+
+
+def policy_details(decisions):
+    point = (decisions or {}).get("18", {})
+    if not point.get("policies"):
+        return None
+    labels = {"utk_cal": "Próprio UTKFace", "midpoint": "Médio UTKFace + CLAP"}
+    return html.Div([
+        html.P("Resultado do modelo", className="detail-label"),
+        html.Strong("Sinalizado como menor de 18" if point["estimated_under_age"]
+                    else "Não sinalizado como menor de 18", className="detail-decision"),
+        html.P(["Pontuação: ", html.B(number(point["score"], 5)), " · Corte usado: ", labels[point["policy"]]]),
+        html.Table([
+            html.Thead(html.Tr([html.Th(h, scope="col") for h in ("Regra", "Corte", "Sinal de menoridade")])),
+            html.Tbody([html.Tr([
+                html.Th([label, html.Small("Em uso", className="rule-active") if key == point["policy"] else None],
+                        scope="row"),
+                html.Td(number(p["cutoff"], 5)), html.Td("Sim" if p["estimated_under_age"] else "Não"),
+            ]) for key, label in labels.items() for p in [point["policies"][key]]]),
+        ], className="policy-comparison", **{"aria-label": "Comparação dos cortes"}),
+    ])
+
+
+def reference_text(event):
+    value = event.get("reference_age")
+    return "Não informada" if value is None else f"{value} anos"
 
 
 def latest_prediction(events):
@@ -139,6 +168,7 @@ def latest_prediction(events):
                 html.H3("Previsão em destaque"),
                 html.Strong(f"{number(latest['age_estimate_years'])} anos", className="prediction-value"),
                 html.P("Estimativa de idade", className="muted"),
+                html.P(f"Idade de referência: {reference_text(latest)}"),
             ]),
             html.Div([
                 html.Span("Sinal no limiar de 18", className="muted"),
@@ -146,7 +176,7 @@ def latest_prediction(events):
                     ("Sinalizado como menor" if under else "Não sinalizado como menor")
                     if under is not None else "—",
                 ),
-                html.Small("O corte de menoridade é calibrado separadamente do palpite de idade.", className="muted"),
+                html.Small("O alerta compara a pontuação com o corte, não a idade estimada com 18.", className="muted"),
                 html.Div([
                     html.Code(event_id, id="featured-event-id"),
                     dcc.Clipboard(target_id="featured-event-id", title="Copiar código do evento"),
@@ -162,7 +192,7 @@ def operational_view(snapshot, version, *, database_error=False):
     header = html.Div(
         [
             html.Div(
-                [html.H2("Operação"), html.P("Acompanhe as previsões do simulador.")]
+                [html.H2("Atividade do sistema")]
             ),
             html.Div(
                 [
@@ -243,8 +273,8 @@ def filtered_events(snapshot, query, state):
     return [
         html.P(f"{len(visible)} de {len(events)} eventos recentes", className="muted event-count"),
         table(
-            ("Evento", "Estado", "Idade estimada", "Recebido", "Detalhes"),
-            [event_row(event) for event in visible],
+            ("Evento", "Estado", "Idade estimada", "Recebido", "Idade de referência", "Detalhes"),
+            [row for event in visible for row in event_row(event)],
             "Últimos eventos recebidos",
         ),
     ]
@@ -285,16 +315,18 @@ def score(value):
     return number(value, 3)
 
 
-def reproduction_view(rows, policy):
+def reproduction_view(rows, policy, measure="f2"):
     def pair(metrics):
         return f"{number(metrics['f2'], 4)} / {number(100 * metrics['recall'], 2)}%" if metrics else "—"
 
     entries = []
+    datasets = []
     for row in rows:
         origin = row["own_cut"] if policy == "own" else policy
         if origin is None:
             continue
         measures = row["cutoffs"][origin]
+        datasets.append((row["name"], measures))
         entries.append(cells([row["name"], {"utk_cal": "UTKFace", "clap_val": "CLAP2016",
                                              "midpoint": "Médio"}[origin],
                               pair(measures.get("age_only")), pair(measures.get("age_plus_four")),
@@ -305,8 +337,34 @@ def reproduction_view(rows, policy):
         "clap_val": "O corte vem da validação CLAP, não do teste. No FG-NET, D melhora o F₂, mas fica abaixo de 99% de recall.",
         "midpoint": "Combinado no UTKFace extra: F₂ de 0,8140, mas recall médio de 98,98%.",
     }
-    return [table(("Teste", "Corte", "Só idade", "4 perguntas", "Três ideias"), entries,
-                  "F₂ / recall por base de teste"), html.P(notes[policy], className="result-note")]
+    metric_name = "Recall" if measure == "recall" else "F₂"
+    traces = []
+    for key, label, color in [
+        ("age_only", "Só idade", "#84969d"), ("age_plus_four", "4 perguntas", "#2876af"),
+        ("combined", "Três ideias", "#17745e"),
+    ]:
+        traces.append({
+            "type": "bar", "name": label, "marker": {"color": color},
+            "x": [base for base, _ in datasets],
+            "y": [m[key][measure] if m.get(key) else None for _, m in datasets],
+            "customdata": [(percent(m[key][measure]) if measure == "recall" else number(m[key][measure], 4))
+                        if m.get(key) else "—" for _, m in datasets],
+            "hovertemplate": "%{x}<br>" + label + " · " + metric_name + ": %{customdata}<extra></extra>",
+        })
+    graph = dcc.Graph(config={"displayModeBar": False, "responsive": True}, responsive=True,
+                      className="research-plot", figure={"data": traces, "layout": {
+                          "barmode": "group", "bargap": .38, "bargroupgap": .08, "autosize": True,
+                          "margin": {"l": 44, "r": 8, "t": 12, "b": 76}, "paper_bgcolor": "white",
+                          "plot_bgcolor": "white", "font": {"family": "Segoe UI, sans-serif", "color": "#314641"},
+                          "legend": {"orientation": "h", "y": -.18, "font": {"size": 12}},
+                          "yaxis": {"range": [0, 1.02], "tickformat": ".0%" if measure == "recall" else ".1f",
+                                    "gridcolor": "#e5ebe8", "fixedrange": True},
+                          "xaxis": {"fixedrange": True}, "separators": ",.",
+                      }})
+    return [graph, html.P(notes[policy], className="result-note"),
+            html.Details([html.Summary("Valores exatos por base"),
+                          table(("Teste", "Corte", "Só idade", "4 perguntas", "Três ideias"), entries,
+                                "F₂ / recall por base de teste")], className="numbers-detail")]
 
 
 
@@ -317,7 +375,7 @@ def research_view(rows):
             html.P("Compare as versões do modelo e veja o efeito da escolha do corte."),
         ], className="section-head"),
         html.Section([
-            html.H3("Que diferença faz a origem do corte?"),
+            html.H3("Desempenho por base"),
             html.P("Menores de 18 · F₂ e recall do mesmo teste · médias das sementes 17, 42 e 2026."),
             html.Fieldset(
                 [
@@ -330,6 +388,10 @@ def research_view(rows):
                 ],
                 className="cutoff-control",
             ),
+            html.Fieldset([html.Legend("Métrica"),
+                           dcc.RadioItems(id="plot-measure", value="f2", inline=True, className="cutoff-choices",
+                                          options=[{"label": "F₂", "value": "f2"}, {"label": "Recall", "value": "recall"}])],
+                          className="cutoff-control"),
             html.Div(reproduction_view(rows, "own"), id="reproduction-results"),
             html.P(
                 "Sem corte próprio no FG-NET. Traço: combinação não avaliada nesta análise. Teste reservado do UTKFace não usado.",
@@ -518,14 +580,15 @@ def create_app(
         title="AgeLens", suppress_callback_exceptions=True,
     )
     app.index_string = app.index_string.replace("<html>", '<html lang="pt-BR">')
+    app.server.config["MAX_CONTENT_LENGTH"] = 3 * 1024 * 1024
     app.layout = html.Div(
         [
             html.Header(
                 html.Div(
                     [
-                        html.Span("AL", className="brand-mark", **{"aria-hidden": "true"}),
+                        html.Span(className="brand-mark", **{"aria-hidden": "true"}),
                         html.H1("AgeLens"),
-                        html.Span("Monitor local", className="masthead-label"),
+                        html.Span("Laboratório de visão computacional", className="masthead-label"),
                     ],
                     className="shell masthead",
                 ),
@@ -555,6 +618,39 @@ def create_app(
                     dcc.Interval(id="poll", interval=POLL_MS),
                     html.Div(
                         [
+                            html.Section([
+                                html.Div([html.H2("Analisar uma foto"),
+                                          html.P("Use uma foto autorizada ou sintética. O processamento é local.",
+                                                 className="muted")], className="analysis-heading"),
+                                html.Div([
+                                    dcc.Upload(id="photo-input", accept="image/jpeg,image/png", multiple=False,
+                                               max_size=2 * 1024 * 1024,
+                                               children=html.Div([
+                                                   html.Img(id="photo-preview", alt="Prévia da foto selecionada", hidden=True),
+                                                   html.Button("Escolher foto", type="button"),
+                                                   html.Span("ou arraste a imagem aqui", className="drop-hint"),
+                                               ], className="drop-zone")),
+                                    html.Small("JPEG ou PNG · até 2 MB e 2048 px por lado", id="photo-name"),
+                                    html.Div([
+                                        html.Label("Idade de referência (opcional)", htmlFor="reference-age"),
+                                        dcc.Input(id="reference-age", type="number", min=0, max=120, step=1,
+                                                  placeholder="Ex.: 29"),
+                                    ], className="photo-reference"),
+                                ], className="photo-controls"),
+                                html.Div([
+                                html.Fieldset([
+                                    html.Legend("Corte de decisão"),
+                                    dcc.RadioItems(id="photo-policy", value="utk_cal", inline=True,
+                                                   className="cutoff-choices", options=[
+                                        {"label": "Próprio UTKFace", "value": "utk_cal"},
+                                        {"label": "Médio UTKFace + CLAP", "value": "midpoint"},
+                                    ]),
+                                ], className="cutoff-control"),
+                                html.P("Modelo das três contribuições · semente 2026", className="model-caption"),
+                                html.Button("Analisar", id="photo-submit", disabled=True, type="button"),
+                                html.Div(id="photo-feedback", role="status"),
+                                ], className="analysis-settings"),
+                            ], className="band photo-analysis"),
                             html.Div(id="operations-overview", children=html.P("Consultando eventos…")),
                             html.Section([
                                 html.H3("Eventos recentes"),
@@ -576,7 +672,7 @@ def create_app(
                                 ], className="event-toolbar"),
                                 html.Div(id="events-panel"),
                                 html.P(
-                                    "Estimativas experimentais. Nenhuma imagem ou idade real é exibida.",
+                                    "Estimativas experimentais. O histórico de eventos não exibe as fotos.",
                                     className="caption",
                                 ),
                             ], className="band"),
@@ -617,10 +713,40 @@ def create_app(
             LOG.warning("Dashboard PostgreSQL unavailable: %s", type(exc).__name__)
             return operational_view(None, version, database_error=True), filtered_events(None, query, state)
 
-    @app.callback(Output("reproduction-results", "children"), Input("cutoff-policy", "value"))
-    def update_reproduction(policy):
+    app.clientside_callback(
+        """function(data, name) { return [data ? name : 'JPEG ou PNG · até 2 MB e 2048 px por lado',
+        !data, data || null, !data]; }""",
+        Output("photo-name", "children"), Output("photo-submit", "disabled"),
+        Output("photo-preview", "src"), Output("photo-preview", "hidden"),
+        Input("photo-input", "contents"), State("photo-input", "filename"),
+    )
+
+    @app.callback(Output("photo-feedback", "children"), Output("event-query", "value"),
+                  Output("photo-input", "contents"), Output("reference-age", "value"), Input("photo-submit", "n_clicks"),
+                  State("photo-input", "contents"), State("photo-policy", "value"), State("reference-age", "value"),
+                  prevent_initial_call=True,
+                  running=[(Output("photo-submit", "style"), {"pointerEvents": "none", "opacity": .6}, {})])
+    def submit_photo(clicks, contents, policy, reference_age):
+        from services.dashboard.upload import queue_photo
+
+        if not clicks or not contents:
+            return no_update, no_update, no_update, no_update
+        if reference_age is not None and (type(reference_age) is not int or not 0 <= reference_age <= 120):
+            return "Informe uma idade inteira de 0 a 120 ou deixe em branco.", no_update, no_update, no_update
+        if read_health() != "agelens-combined-2026-v1":
+            return "O modelo combinado não está disponível.", no_update, no_update, no_update
         try:
-            return reproduction_view(read_research(), policy)
+            uid = queue_photo(contents, policy, reference_age=reference_age)
+        except ValueError:
+            return "Selecione um JPEG ou PNG válido, até 2 MB e 2048 px por lado.", no_update, None, None
+        except (OSError, RuntimeError):
+            return "Não foi possível enviar à fila local. Tente novamente.", no_update, no_update, no_update
+        return f"Enviado: {uid[:8]}. Acompanhe em Eventos recentes.", uid, None, None
+
+    @app.callback(Output("reproduction-results", "children"), Input("cutoff-policy", "value"), Input("plot-measure", "value"))
+    def update_reproduction(policy, measure):
+        try:
+            return reproduction_view(read_research(), policy, measure)
         except (OSError, ValueError, KeyError, TypeError) as exc:
             LOG.warning("Dashboard reproduction results unavailable: %s", type(exc).__name__)
             return html.P("Resultados da reprodução indisponíveis.", className="empty", role="status")

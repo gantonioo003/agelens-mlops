@@ -87,6 +87,9 @@ class Engine:
         if not all(np.isfinite(list(self.cutoffs.values()))):
             raise ValueError("Non-finite cutoff")
         self.head = load_head(root, self.protocol, self.ref)
+        self.load_backbone(root)
+
+    def load_backbone(self, root):
         assets = read_json(root / "configs/assets.json")["backbone"]
         digest = self.protocol["backbone"]["checkpoint_sha256"]
         self.encoder, self.preprocess, _ = load_encoder(root / assets["path"], digest)

@@ -46,6 +46,7 @@ services:
       dockerfile: Dockerfile.api
     environment:
       AGELENS_CONTAINER_TRACKING_URI: http://mlflow:5000
+      AGELENS_DEMO_MODEL: ${AGELENS_DEMO_MODEL:-combined}
       MLFLOW_DISABLE_TELEMETRY: "true"
       MLFLOW_ENABLE_ARTIFACTS_PROGRESS_BAR: "false"
       MLFLOW_HTTP_REQUEST_TIMEOUT: "15"
@@ -84,6 +85,7 @@ services:
       PGPASSWORD: ${POSTGRES_PASSWORD:?Create .env from .env.example and set POSTGRES_PASSWORD}
     volumes:
       - ./runtime/ingest/inbox:/inbox:ro
+      - dashboard_uploads:/uploads
     depends_on:
       broker:
         condition: service_healthy
@@ -145,6 +147,7 @@ services:
     environment:
       AGELENS_INFERENCE_URL: http://api:8080
       AGELENS_REPORTS_DIR: /workspace/reports
+      MQTT_HOST: broker
       PGHOST: database
       PGDATABASE: agelens
       PGUSER: agelens
@@ -153,6 +156,7 @@ services:
       - "127.0.0.1:${AGELENS_DASHBOARD_PORT:-18505}:8050"
     volumes:
       - ./reports/task07:/workspace/reports/task07:ro
+      - dashboard_uploads:/uploads
       - ./reports/task09:/workspace/reports/task09:ro
       - ./reports/paper-replication:/workspace/reports/paper-replication:ro
     depends_on:
@@ -176,6 +180,7 @@ services:
       mlflow:
         condition: service_healthy
 volumes:
+  dashboard_uploads:
   mqtt_data:
   postgres_data:
   mlflow_data:

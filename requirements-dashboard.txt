@@ -1,3 +1,5 @@
 dash==4.4.1
 psycopg[binary]==3.3.2
 gunicorn==23.0.0
+paho-mqtt==2.1.0
+Pillow==13.0.0

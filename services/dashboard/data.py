@@ -59,7 +59,7 @@ def operations():
                             r.decisions, r.processed_at"""
             join = "LEFT JOIN inference_results r USING (event_id)"
         latest = db.execute(
-            f"""SELECT e.event_id, e.status, e.received_at {columns}
+            f"""SELECT e.event_id, e.status, e.received_at, e.reference_age {columns}
                 FROM ingest_events e {join}
                 ORDER BY e.received_at DESC, e.event_id DESC LIMIT 25"""
         ).fetchall()

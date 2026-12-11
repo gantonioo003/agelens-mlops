@@ -67,12 +67,12 @@ def claim(db, token):
         UPDATE ingest_events AS e SET status = 'processing', inference_attempts = inference_attempts + 1,
             inference_claim = %s, inference_lease_until = now() + make_interval(secs => %s)
         FROM candidate WHERE e.event_id = candidate.event_id
-        RETURNING e.event_id, e.media_type, e.image_data, e.image_sha256, e.inference_attempts""",
+        RETURNING e.event_id, e.media_type, e.image_data, e.image_sha256, e.inference_attempts, e.source""",
         (ATTEMPTS, token, LEASE_SECONDS),
     ).fetchone()
 
 
-def send_prediction(origin, event_id, media, data, digest):
+def send_prediction(origin, event_id, media, data, digest, policy="utk_cal"):
     if media not in MEDIA_TYPES or not 0 < len(data) <= 2 * 1024**2:
         raise InvalidResponse("stored_image_invalid")
     if hashlib.sha256(data).hexdigest() != digest:
@@ -80,7 +80,7 @@ def send_prediction(origin, event_id, media, data, digest):
     request = Request(
         origin + "/v1/predict",
         data=data,
-        headers={"Content-Type": media, "X-Event-ID": str(event_id)},
+        headers={"Content-Type": media, "X-Event-ID": str(event_id), "X-Cutoff-Policy": policy},
         method="POST",
     )
     with build_opener(ProxyHandler({}), NoRedirect()).open(request, timeout=25) as response:
@@ -91,6 +91,7 @@ def send_prediction(origin, event_id, media, data, digest):
         result = json.loads(content)
         model = result["model"]
         points = result["thresholds"]
+        combined = model["version"] == "agelens-combined-2026-v1"
         age = result["age_estimate_years"]
         duration = result["duration_ms"]
         if (
@@ -103,7 +104,7 @@ def send_prediction(origin, event_id, media, data, digest):
             or type(duration) not in {int, float}
             or not math.isfinite(duration)
             or duration < 0
-            or set(points) != THRESHOLDS
+            or set(points) != ({"18"} if combined else THRESHOLDS)
         ):
             raise ValueError
         for point in points.values():
@@ -111,11 +112,19 @@ def send_prediction(origin, event_id, media, data, digest):
             if (
                 not math.isfinite(score)
                 or not math.isfinite(cutoff)
-                or score != -age
+                or (not combined and score != -age)
+                or (combined and not (0 <= score <= 1 and 0 <= cutoff <= 1))
                 or type(minor) is not bool
                 or minor != (score >= cutoff)
             ):
                 raise ValueError
+            if combined:
+                choices = point["policies"]
+                if (point["policy"] != policy or set(choices) != {"utk_cal", "midpoint"}
+                    or cutoff != choices[policy]["cutoff"]
+                    or any(not 0 <= c["cutoff"] <= 1 or c["estimated_under_age"] is not (score >= c["cutoff"])
+                           for c in choices.values())):
+                    raise ValueError
     except (ValueError, KeyError, TypeError, AttributeError) as exc:
         raise InvalidResponse("invalid_api_response") from exc
     return result
@@ -174,10 +183,11 @@ def process_pending(limit=12):
             row = claim(db, token)
         if row is None:
             break
-        event_id, media, data, digest, attempt = row
+        event_id, media, data, digest, attempt, source = row
         result = None
         try:
-            result = send_prediction(origin, event_id, media, data, digest)
+            policy = "midpoint" if source == "sim-dashboard-midpoint" else "utk_cal"
+            result = send_prediction(origin, event_id, media, data, digest, policy)
         except HTTPError as exc:
             error, permanent = f"api_http_{exc.code}", exc.code in {400, 409, 413, 415, 422}
             exc.close()

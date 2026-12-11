@@ -11,6 +11,7 @@ WORKDIR /workspace
 COPY src/agelens ./src/agelens
 COPY scripts/prepare_assets.py ./scripts/prepare_assets.py
 COPY services/inference ./services/inference
+COPY configs/deployment-combined.json ./configs/
 COPY services/ingest/contract.py ./services/ingest/contract.py
 COPY configs/assets.json configs/protocol-v1.json configs/tracking-v1.json configs/deployment-selection-v1.json configs/deployment-calibration-v1.json ./configs/
 RUN useradd --create-home --uid 10001 agelens \

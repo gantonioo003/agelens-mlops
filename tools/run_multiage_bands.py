@@ -6,34 +6,23 @@ from statistics import mean, stdev
 
 import numpy as np
 import torch
-from torch import nn
 from torch.nn import functional as F
 
-from agelens.age_mlp import AgeMLP, predict_age, setup_torch
+from agelens.age_mlp import predict_age, setup_torch
+from agelens.band_head import BandMLP
 from agelens.baselines import binary_counts, load_comparison_data, mae_years
 from agelens.farl import file_sha256
 from agelens.multi_age import COMMON_THRESHOLDS, binary_probabilities
 from scripts.prepare_assets import ROOT
 from services.inference.prepare import calibration_split, operating_point
 from tools.compare_lt18_gap import read_json
-from tools.compare_multiage_paper import BATCH, EPOCHS, LR, SharedTrunk, sampler_weights
+from tools.compare_multiage_paper import BATCH, EPOCHS, LR, sampler_weights
 from tools.expanded_age_data import load_extra
 from tools.prepare_multiage_features import CACHE, load_split
 from tools.run_multiage_three_ways import TARGET, joined, make_model
 
 AGES = COMMON_THRESHOLDS
 LT18 = AGES.index(18)
-
-
-class BandMLP(AgeMLP):
-    def __init__(self):
-        super().__init__((512, 512, 512), 102)
-        self.trunk = SharedTrunk(self.trunk[0])
-        self.band_head = nn.Linear(512, len(AGES) + 1)
-
-    def joint_logits(self, x):
-        hidden = self.trunk(x)
-        return self.age_head(hidden), self.band_head(hidden)
 
 
 def fit_bands(seed, train, selection, protocol, *, source_objective=None, task_objective=None, on_epoch=None):

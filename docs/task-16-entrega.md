@@ -16,7 +16,7 @@ Apresentação individual de Gabriel Antonio de Oliveira Rocha. Planeje cerca de
 | Perguntas de 13 e 16 | Na CLAP2016, acrescentar as duas perguntas melhorou o F₂ médio desses limites com o corte da própria validação CLAP (0,647 para 0,694), mas piorou com o corte da validação UTKFace (0,854 para 0,802). No FG-NET, houve ganho com ambos os cortes transferidos. |
 | Síntese com controle D | Com corte próprio, D superou só idade em F₂ médio nas duas bases. No UTK extra, o combinado chegou a 0,7669 / 99,70%; com corte médio, 0,8140 / 98,98%. [Tabela e controles](multiage-tres-contribuicoes.md). |
 | Calibração | A meta de 99% de recall vale na escolha do corte, não como garantia em outra base. Nenhum resultado usa o teste reservado do UTKFace. |
-| Arquitetura e demo | Mostre o mesmo evento no simulador, no dashboard e na API. Abra o run do R0 no MLflow. |
+| Arquitetura e demo | Envie a foto pelo painel, escolha o corte e abra o evento concluído. O run combinado no MLflow é `2942762780aa496fa698864eab3464a5`. |
 | Limite | A demonstração comprova integração, não generalização nem adequação para controle de acesso. |
 
 ## Ensaio ao vivo
@@ -28,7 +28,11 @@ docker compose up -d --build --wait --wait-timeout 180
 docker compose ps
 ~~~
 
-1. Abra o [dashboard](http://127.0.0.1:18505) na aba Operação antes de enviar o evento.
+**Na apresentação:** abra [Operação](http://127.0.0.1:18505) → **Analisar uma foto**, selecione JPEG/PNG, escolha o corte e clique em **Analisar**. A tabela já filtra o evento. Quando estiver **Concluído**, abra **Ver detalhes** para mostrar as duas decisões do combinado (semente 2026). A aparência é uma tarefa auxiliar do treino, não uma idade real inferida.
+
+**Ensaio histórico R0 pelo terminal** (opcional, veja o seletor de implantação no README):
+
+1. Abra o dashboard na aba Operação antes de enviar o evento.
 2. Crie um PNG sintético na pasta da fila e publique a referência pelo simulador:
 
    ~~~powershell
@@ -67,8 +71,8 @@ queda da API, persistência após recriação e reenvio sem duplicação.
 A comparação ampliada aplica cortes calibrados no UTKFace à avaliação da
 CLAP2016 e do FG-NET sem reajuste. Essas bases já foram consultadas ao
 longo da exploração. Não substituem uma confirmação em dados nunca vistos;
-o teste reservado do UTKFace segue fechado. A demonstração usa R0, não as
-variantes ampliadas.
+o teste reservado do UTKFace segue fechado. Os comprovantes anteriores são do R0;
+a demonstração interativa atual usa o combinado.
 
 ## Antes de enviar
 
@@ -76,10 +80,10 @@ variantes ampliadas.
   a apresentação, Dockerfile.api, compose.yaml e as evidências abriram no GitHub.
 - [x] Publicar o Google Sites e inserir seu endereço público no README.
 - [ ] Combinar com o professor como executar o modelo em uma instalação nova,
-  pois o checkpoint do R0 e os pesos não vão no Git. Use o
+  pois o checkpoint combinado e os pesos não vão no Git. Use o
   [preparo documentado](task-14-compose.md#preparo-inicial) e transferência
   privada autorizada quando necessária. Com a cópia recebida, rode
-  `python tools/install_demo_checkpoint.py "caminho/age_mlp.pt"` na raiz do clone.
+  `python tools/install_demo_checkpoint.py "caminho/head.pt"` na raiz do clone.
   O instalador confere o SHA-256 e não sobrescreve um arquivo divergente. Não inclua dados, credenciais,
   vetores individuais ou pesos na submissão.
 - [ ] Para a apresentação de 7 a 10 minutos, manter Docker

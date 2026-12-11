@@ -16,18 +16,23 @@
    ~~~
 
    Nesse comando, use o ambiente do projeto com as dependências já instaladas.
-4. No ambiente que possui o run selecionado, com seu MLflow original em 127.0.0.1:15000,
-   exporte o checkpoint privado:
+4. **Instale o modelo combinado no computador novo.** Na máquina de origem, o
+   arquivo aprovado fica em `models/serving/head.pt`. Ele também está no MLflow
+   original, no run `2942762780aa496fa698864eab3464a5`, em **Artifacts → model → head.pt**.
+   Obtenha uma cópia por um canal autorizado. No novo clone, a partir da raiz,
+   execute com Python 3.11 ou superior (substitua o caminho pelo da cópia recebida):
 
    ~~~powershell
-   python -m services.inference.deployment --export-checkpoint
+   python tools/install_demo_checkpoint.py "caminho/head.pt"
    ~~~
 
-   A exportação verifica o SHA-256 antes de gravar models/serving/age_mlp.pt. Para um
-   volume MLflow novo, disponibilize esse arquivo no clone por um canal autorizado.
-   Não publique pesos, imagens, .env, SQLite ou volumes no Git. Se o MLflow já contém
-   o run original, o arquivo exportado não é necessário. Sem o run ou a cópia
-   verificada, a API não fica pronta; não há substituição por um modelo diferente.
+   O instalador confere o SHA-256 e deve mostrar `Checkpoint conferido: head.pt`.
+   O destino é `models/serving/head.pt`. Não é necessário treinar, baixar o dataset nem
+   copiar o banco do MLflow. Sem o checkpoint aprovado ou o run no MLflow da pilha,
+   a API não fica pronta. Não publique pesos, fotos, volumes nem o `.env` no Git.
+
+   **Somente para a versão histórica R0:** `age_mlp.pt` e a opção `--export-checkpoint`
+   pertencem ao R0, não ao modelo combinado. Não são necessários no preparo padrão.
 
 ## Iniciar e demonstrar
 
@@ -37,15 +42,18 @@ docker compose ps
 ~~~
 
 O Compose aguarda o MLflow antes de subir a API e aguarda a API para iniciar o Airflow
-e o dashboard. A API lê o R0 pelo serviço interno mlflow:5000. Em um MLflow novo,
+e o dashboard. Por padrão, a API carrega o modelo combinado (semente 2026)
+usando o serviço interno `mlflow:5000`. Em um MLflow novo,
 importa o checkpoint verificado em agelens-deployment-v1 e registra o ID do run
 original como procedência, sem inventar métricas de treinamento. A reinicialização
 reutiliza a importação. Airflow e dashboard usam api:8080 na mesma rede Docker.
 [Ordem de inicialização no Compose](https://docs.docker.com/compose/how-tos/startup-order).
 
 O [dashboard](http://127.0.0.1:18505) abre sem necessidade de um servidor Python
-no host. Coloque apenas uma imagem sintética ou autorizada em runtime/ingest/inbox.
-Exemplo com um arquivo já presente:
+no host. Em **Operação → Escolher foto**, selecione uma imagem autorizada ou sintética.
+A idade de referência é opcional e não entra na previsão. Escolha o corte, clique
+em **Analisar** e confira **Eventos recentes → Concluído → Ver detalhes**.
+Como alternativa por terminal, coloque a imagem em `runtime/ingest/inbox/` e use:
 
 ~~~powershell
 docker compose run --rm simulator python -m services.ingest.simulator --image exemplo.png
@@ -87,17 +95,9 @@ docker compose -f compose.yaml -f compose.research.yaml up -d --build --wait air
 Esse complemento prepara um snapshot de treino; não ajusta modelos nem roda avaliação.
 Ele não é usado na verificação de integração da task 14.
 
-## Verificação isolada
+## Verificação em outro computador
 
-Com o checkpoint privado já exportado e o Edge com Playwright disponíveis:
-
-~~~powershell
-python -m tools.verify_compose
-~~~
-
-O script usa um nome de projeto aleatório, novos volumes e portas alternativas.
-Publica um PNG sintético durante uma queda simulada da API, aguarda o Airflow e
-confere o resultado no painel, na API e no banco. Depois recria os contêineres
-sem apagar os volumes intermediários e verifica persistência e deduplicação.
-Ao final remove apenas a pilha isolada. Não toca a pilha principal, o dataset ou
-o teste reservado. [Comprovante](../reports/task14/verification.json).
+Em um clone novo, com volumes vazios, faça o preparo acima e envie uma única foto pelo painel.
+Confira se o evento ficou **Concluído**, se o modelo é `agelens-combined-2026-v1`
+e se os detalhes mostram o corte escolhido. O [ensaio isolado da versão R0](../reports/task14/verification.json)
+é um registro histórico; não comprova que o combinado foi executado nesse novo computador.

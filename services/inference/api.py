@@ -14,7 +14,8 @@ from fastapi import FastAPI, HTTPException, Request
 from starlette.concurrency import run_in_threadpool
 
 from scripts.prepare_assets import ROOT
-from services.inference.model import MEDIA, Engine
+from services.inference.combined import make_engine
+from services.inference.model import MEDIA
 from services.ingest.contract import MAX_IMAGE, RETENTION_DAYS, Rejected
 
 LOG = logging.getLogger("uvicorn.error")
@@ -54,7 +55,7 @@ class Results:
         return (json.loads(row[0]), row[1]) if row else None
 
 
-def create_app(engine_factory=Engine, root=ROOT):
+def create_app(engine_factory=make_engine, root=ROOT):
     @asynccontextmanager
     async def lifespan(app):
         app.state.engine = engine_factory(root)
@@ -114,7 +115,11 @@ def create_app(engine_factory=Engine, root=ROOT):
                 raise failure(413, "image_too_large")
             data.extend(chunk)
         try:
-            fingerprint = hashlib.sha256(content_type.encode() + b"\0" + data).hexdigest()
+            policy = request.headers.get("x-cutoff-policy", "utk_cal")
+            if policy not in {"utk_cal", "midpoint"}:
+                raise failure(422, "unknown_cutoff_policy")
+            prefix = b"midpoint\0" if policy == "midpoint" else b""
+            fingerprint = hashlib.sha256(prefix + content_type.encode() + b"\0" + data).hexdigest()
             async with app.state.inference_slot:
                 cached = await run_in_threadpool(app.state.results.find, request_id)
                 if cached is not None:
@@ -125,6 +130,11 @@ def create_app(engine_factory=Engine, root=ROOT):
                 result = await run_in_threadpool(
                     app.state.engine.predict, bytes(data), content_type
                 )
+                point = result.get("thresholds", {}).get("18", {})
+                if "policies" in point:
+                    point.update(point["policies"][policy], policy=policy)
+                elif policy != "utk_cal":
+                    raise failure(422, "model_has_no_alternative_cutoff")
                 record = {"id": request_id, "status": "completed", "duration_ms": ms(), **result}
                 await run_in_threadpool(app.state.results.save, record, fingerprint)
         except Rejected as exc:

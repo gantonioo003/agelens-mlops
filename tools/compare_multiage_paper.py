@@ -7,10 +7,10 @@ from statistics import mean, stdev
 
 import numpy as np
 import torch
-from torch import nn
 from torch.nn import functional as F
 
 from agelens.age_mlp import AgeMLP, predict_age, setup_torch
+from agelens.band_head import SharedTrunk
 from agelens.baselines import load_comparison_data, mae_years
 from agelens.farl import file_sha256
 from agelens.multi_age import (
@@ -37,17 +37,6 @@ class SharedAgeMLP(AgeMLP):
         super().__init__((width, width, width), classes)
         linear = self.trunk[0]
         self.trunk = SharedTrunk(linear)
-
-
-class SharedTrunk(nn.Module):
-    def __init__(self, linear):
-        super().__init__()
-        self.linear = linear
-        self.bias2 = nn.Parameter(linear.bias.detach().clone())
-
-    def forward(self, features):
-        hidden = self.linear(features).relu()
-        return F.linear(hidden, self.linear.weight, self.bias2).relu()
 
 
 def sampler_weights(ages, edges):

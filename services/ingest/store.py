@@ -20,6 +20,7 @@ CREATE TABLE IF NOT EXISTS ingest_events (
         CHECK (status IN ('pending', 'processing', 'completed', 'failed'))
 );
 CREATE INDEX IF NOT EXISTS ingest_events_status_received_idx ON ingest_events (status, received_at);
+ALTER TABLE ingest_events ADD COLUMN IF NOT EXISTS reference_age smallint CHECK (reference_age BETWEEN 0 AND 120);
 CREATE TABLE IF NOT EXISTS ingest_rejections (
     payload_sha256 char(64) PRIMARY KEY,
     reason text NOT NULL,
@@ -65,8 +66,8 @@ def ingest(db, payload, inbox, *, allowed_delivery=True):
         image, digest, media_type = image_bytes(inbox, event.image_ref, event.image_sha256)
         row = db.execute(
             """INSERT INTO ingest_events
-                (event_id, observed_at, source, image_ref, image_sha256, payload_sha256, media_type, image_data)
-                VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+                (event_id, observed_at, source, image_ref, image_sha256, payload_sha256, media_type, image_data, reference_age)
+                VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
                 ON CONFLICT (event_id) DO NOTHING RETURNING event_id""",
             (
                 event.event_id,
@@ -77,6 +78,7 @@ def ingest(db, payload, inbox, *, allowed_delivery=True):
                 fingerprint,
                 media_type,
                 image,
+                event.reference_age,
             ),
         ).fetchone()
         if row is None:

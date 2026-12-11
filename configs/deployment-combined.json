@@ -1,0 +1,8 @@
+{
+  "version": "agelens-combined-2026-v1",
+  "variant": "combined",
+  "seed": 2026,
+  "run_id": "2942762780aa496fa698864eab3464a5",
+  "checkpoint_sha256": "76ba227e47b592cda0025664df381f0c51fe44769a9aef8c2ac66f7d99fa45ac",
+  "cutoffs": {"utk_cal": 0.01740388758480549, "midpoint": 0.03310784976929426}
+}

@@ -1,4 +1,4 @@
-"""Install an authorized local R0 checkpoint without loading its contents."""
+"""Install an approved combined or legacy R0 checkpoint after verifying its SHA-256."""
 import argparse
 import hashlib
 import json
@@ -16,7 +16,7 @@ def install(source, target, expected):
             return hashlib.file_digest(stream, "sha256").hexdigest()
 
     if digest(source) != expected:
-        raise ValueError("Arquivo de origem diferente do R0 aprovado.")
+        raise ValueError("Arquivo de origem diferente do checkpoint aprovado.")
     if target.exists():
         if digest(target) != expected:
             raise ValueError("Destino existente difere do aprovado; nada foi sobrescrito.")
@@ -37,6 +37,13 @@ def install(source, target, expected):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("source", type=Path)
-    expected = json.loads((ROOT / "configs/deployment-selection-v1.json").read_bytes())["deployment"]["checkpoint_sha256"]
-    install(parser.parse_args().source, ROOT / "models/serving/age_mlp.pt", expected)
-    print("Checkpoint R0 conferido:", expected)
+    src = parser.parse_args().source
+    with src.open("rb") as stream:
+        digest = hashlib.file_digest(stream, "sha256").hexdigest()
+    combined = json.loads((ROOT / "configs/deployment-combined.json").read_bytes())["checkpoint_sha256"]
+    r0 = json.loads((ROOT / "configs/deployment-selection-v1.json").read_bytes())["deployment"]["checkpoint_sha256"]
+    targets = {r0: "age_mlp.pt", combined: "head.pt"}
+    if digest not in targets:
+        parser.error("SHA-256 nao corresponde a nenhum modelo aprovado.")
+    install(src, ROOT / "models/serving" / targets[digest], digest)
+    print("Checkpoint conferido:", targets[digest], digest)

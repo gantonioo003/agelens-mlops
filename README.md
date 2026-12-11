@@ -26,11 +26,13 @@ Projeto acadêmico que investiga se estimar a idade de um rosto e responder a pe
 
 **Requisitos:** Docker Compose v2 com contêineres Linux x86-64. A API roda em CPU. Siga o [preparo inicial](docs/task-14-compose.md#preparo-inicial) para configurar o arquivo privado `.env` e obter os pesos oficiais do FaRL.
 
-A API usa o modelo **R0**. Em um clone novo, sem o run original no MLflow, peça ao responsável uma cópia autorizada do checkpoint `age_mlp.pt`. Na raiz do repositório, instale o checkpoint com Python 3.11+; o instalador confere o SHA-256 antes de gravar o arquivo:
+A API usa o **combinado** (cinco faixas + idade aparente + 13/16, semente 2026). Em um clone novo sem o run original no MLflow, peça uma cópia autorizada do checkpoint `head.pt` do run `2942762780aa496fa698864eab3464a5`. Instale com Python 3.11+; o instalador confere o SHA-256:
 
 ~~~powershell
-python tools/install_demo_checkpoint.py "caminho/age_mlp.pt"
+python tools/install_demo_checkpoint.py "caminho/head.pt"
 ~~~
+
+**Contato para executar a demo em outro computador:** para solicitar acesso ao arquivo `head.pt` para uso acadêmico, escreva para Gabriel Antonio de Oliveira Rocha: [gantonioo102003@gmail.com](mailto:gantonioo102003@gmail.com). Não é necessário compartilhar senhas ou o arquivo `.env`.
 
 Depois do preparo, basta um comando para construir e subir a pilha:
 
@@ -40,7 +42,9 @@ docker compose up -d --build --wait --wait-timeout 180
 
 [Dashboard](http://127.0.0.1:18505) · [API](http://127.0.0.1:18080/docs) · [Airflow](http://127.0.0.1:18090) · [MLflow](http://127.0.0.1:15000)
 
-Para testar o fluxo, coloque uma imagem sintética chamada `exemplo.png` em `runtime/ingest/inbox/` e execute:
+**Sem terminal:** em **Operação → Analisar uma foto**, escolha uma foto autorizada ou sintética, selecione o corte para menores de 18 e clique em **Analisar**. Em **Eventos recentes → Ver detalhes**, compare as duas decisões para a mesma pontuação. O corte próprio usa a validação UTKFace; o médio combina UTKFace e CLAP. O envio usa MQTT, com armazenamento local da imagem no PostgreSQL. Nenhum resultado comprova idade.
+
+Para reproduzir a demo histórica R0, use `AGELENS_DEMO_MODEL=r0` no `.env`, o instalador acima com `age_mlp.pt` e o simulador por terminal. Para testar por terminal em qualquer modo, coloque uma imagem sintética chamada `exemplo.png` em `runtime/ingest/inbox/` e execute:
 
 ~~~powershell
 docker compose run --rm simulator python -m services.ingest.simulator --image exemplo.png

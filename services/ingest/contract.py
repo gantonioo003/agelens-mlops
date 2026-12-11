@@ -32,9 +32,13 @@ class Event:
     source: str
     image_ref: str
     image_sha256: str
+    reference_age: int | None = None
 
     def payload(self):
-        return json.dumps(asdict(self), sort_keys=True, separators=(",", ":")).encode()
+        values = asdict(self)
+        if self.reference_age is None:
+            del values["reference_age"]  # Preserve fingerprints of previously received events.
+        return json.dumps(values, sort_keys=True, separators=(",", ":")).encode()
 
 
 def unique_object(pairs):
@@ -52,7 +56,9 @@ def parse_event(payload):
         event = Event(**values)
         if type(event.version) is not int or event.version != 1:
             raise ValueError
-        if not all(isinstance(v, str) for k, v in values.items() if k != "version"):
+        if event.reference_age is not None and (type(event.reference_age) is not int or not 0 <= event.reference_age <= 120):
+            raise ValueError
+        if not all(isinstance(v, str) for k, v in values.items() if k not in {"version", "reference_age"}):
             raise ValueError
         parsed = UUID(event.event_id)
         if parsed.version != 4 or str(parsed) != event.event_id:

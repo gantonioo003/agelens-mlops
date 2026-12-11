@@ -5,6 +5,8 @@ WORKDIR /workspace
 COPY requirements-dashboard.txt .
 RUN --mount=type=cache,target=/root/.cache/uv uv pip install --system -r requirements-dashboard.txt
 COPY services/dashboard ./services/dashboard
+COPY services/ingest ./services/ingest
 RUN useradd --no-create-home --uid 10001 agelens
+RUN install -d -o agelens -g agelens /uploads
 USER agelens
 CMD ["gunicorn", "--bind", "0.0.0.0:8050", "--threads", "4", "services.dashboard.app:server"]

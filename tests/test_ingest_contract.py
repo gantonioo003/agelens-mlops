@@ -19,6 +19,8 @@ BASE = Event(1, str(uuid4()), "2026-11-24T12:00:00Z", "sim-demo", "sample.png", 
 
 
 def test_payload_roundtrip_and_operational_time_window():
+    assert b"reference_age" not in BASE.payload()
+    assert parse_event(replace(BASE, reference_age=0).payload()).reference_age == 0
     assert parse_event(BASE.payload()) == BASE
     now = datetime.fromisoformat(BASE.observed_at).astimezone(UTC)
     check_time(BASE, now)
@@ -35,6 +37,10 @@ def test_payload_roundtrip_and_operational_time_window():
         {"image_ref": "/image.jpg"},
         {"image_ref": "sub/image.jpg"},
         {"version": True},
+        {"reference_age": True},
+        {"reference_age": 121},
+        {"reference_age": -1},
+        {"reference_age": 19.5},
         {"source": "person@example.test"},
         {"observed_at": "2026-11-24T12:00:00"},
         {"image_sha256": "not-a-sha"},

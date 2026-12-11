@@ -36,8 +36,11 @@ def original_run(client, reference):
         if exc.error_code == "RESOURCE_DOES_NOT_EXIST":
             return None
         raise
-    if run.info.status != "FINISHED" or run.data.params.get("variant") != "R0":
-        raise ValueError("The approved R0 run is not available")
+    expected = ({"bands": "True", "extra_heads": "True", "apparent_age": "True",
+                 "seed": str(reference["seed"])} if reference.get("variant") == "combined"
+                else {"variant": "R0"})
+    if run.info.status != "FINISHED" or any(run.data.params.get(k) != v for k, v in expected.items()):
+        raise ValueError("The approved training run is not available")
     return run.info.run_id
 
 
@@ -54,7 +57,8 @@ def restore_run(client, root, reference):
         )
         if matches:
             return matches[0].info.run_id
-    checkpoint = checked_checkpoint(root / BUNDLE, reference)
+    name = "head.pt" if reference.get("variant") == "combined" else BUNDLE.name
+    checkpoint = checked_checkpoint(root / BUNDLE.with_name(name), reference)
     experiment_id = (
         experiment.experiment_id
         if experiment is not None
@@ -62,7 +66,7 @@ def restore_run(client, root, reference):
     )
     run = client.create_run(
         experiment_id,
-        run_name="approved-r0-checkpoint-import",
+        run_name=f"approved-{reference.get('variant', 'R0')}-checkpoint-import",
         tags={"source_run_id": source, "checkpoint_sha256": digest, "trained": "false"},
     )
     run_id = run.info.run_id
@@ -89,7 +93,8 @@ def serving_checkpoint(root, reference, destination):
 
         client = MlflowClient(tracking_uri=uri)
         artifact_run = original_run(client, reference) or restore_run(client, root, reference)
-    path = Path(client.download_artifacts(artifact_run, MODEL_ARTIFACT, destination))
+    artifact = "model/head.pt" if reference.get("variant") == "combined" else MODEL_ARTIFACT
+    path = Path(client.download_artifacts(artifact_run, artifact, destination))
     return checked_checkpoint(path, reference)
 
 

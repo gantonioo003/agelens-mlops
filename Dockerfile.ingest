@@ -6,5 +6,6 @@ COPY requirements-ingest.txt .
 RUN --mount=type=cache,target=/root/.cache/uv uv pip install --system -r requirements-ingest.txt
 COPY services/ingest ./services/ingest
 RUN useradd --no-create-home --uid 10001 agelens
+RUN install -d -o agelens -g agelens /uploads
 USER agelens
 CMD ["python", "-m", "services.ingest.worker"]
