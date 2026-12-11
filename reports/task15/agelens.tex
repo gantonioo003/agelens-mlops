@@ -24,28 +24,25 @@
 \maketitle
 
 \begin{abstract}
-We present AgeLens, an academic prototype for facial age estimation and
-underage classification. The age-only MLP with frozen FaRL features reached
-4.65 years of mean absolute error in the initial comparison with KNN and
-Random Forest. In a reduced replication and three paired extensions, we used
-UTKFace and CLAP2016 for training and included FG-NET for external evaluation.
-Five age bands eliminated score-order violations. An auxiliary apparent-age
-task reduced false alerts on all three evaluation sets at fixed calibrated
-thresholds, whereas adding heads for ages 13 and 16 gave mixed results.
-The Docker pipeline was verified with a synthetic event. The reserved
-UTKFace test was not evaluated.
+We compare age estimation alone with four underage heads using frozen
+FaRL features. With thresholds calibrated on separate images from each
+dataset, four heads improved mean under-18 $F_2$ from 0.7367 to 0.7411
+on UTKFace extra and from 0.7260 to 0.7511 on CLAP2016 across three
+seeds. Combining age bands, apparent age and two additional heads
+detected 327 of 328 minors on UTKFace in each run. Transferring the
+UTKFace thresholds reversed the ranking on CLAP2016. We report external
+FG-NET results separately; the original UTKFace holdout remained unused.
 \end{abstract}
 
 \begin{resumo}
-Apresenta-se o AgeLens, um protótipo acadêmico de estimativa facial de idade e
-classificação de menoridade. O MLP de idade com FaRL congelado obteve MAE
-de 4,65 anos na comparação inicial com KNN e Random Forest. Na reprodução
-reduzida e em três extensões pareadas, usamos UTKFace e CLAP2016 para
-treino e incluímos FG-NET na avaliação externa. Cinco faixas eliminaram
-inversões nos escores. A tarefa auxiliar de idade aparente reduziu falsos
-alarmes nas três bases de avaliação com cortes fixos; acrescentar cabeças
-para 13 e 16 anos teve resultados mistos. O pipeline Docker foi verificado
-com evento sintético. O teste reservado do UTKFace não foi avaliado.
+Comparamos estimativa de idade e quatro perguntas de menoridade com
+FaRL congelado. Com cortes calibrados em fotos separadas de cada base,
+as perguntas elevaram o $F_2$ médio de 0,7367 para 0,7411 no UTKFace
+extra e de 0,7260 para 0,7511 na CLAP2016. Juntar faixas, idade aparente
+e perguntas de 13/16 detectou 327 dos 328 menores no UTKFace em cada
+uma das três sementes. A ordem entre idade e perguntas se inverteu na
+CLAP com cortes vindos do UTKFace. Avaliamos transferência ao FG-NET
+sem calibrar nele; o teste reservado original do UTKFace não foi usado.
 \end{resumo}
 
 \section{Introdução}
@@ -177,13 +174,13 @@ ou idade mais quatro cabeças ($<12$, $<15$, $<18$, $<21$; variante D).
 Ambos usam treino balanceado e os mesmos dados. Como análise suplementar,
 adaptamos 18 das 24 configurações distintas das Tabelas 6 e 7 de
 \cite{gaul}. Seis exigiam CACD2000, indisponível. Não substituímos
-essa base. A variante F, controle da terceira contribuição, usa duas
+essa base. A variante F, controle de uma análise exploratória anterior, usa duas
 camadas com pesos independentes, largura 256 e omite idades próximas dos limiares
 na perda binária. A reprodução é reduzida, não uma réplica dos dados originais.
 
 Nas contribuições, mantivemos FaRL congelado e as mesmas partições
 e sementes de cada controle (17, 42 e 2026). O peso total da parte
-de menoridade foi mantido nas comparações 1 e 3. Cada escore de
+de menoridade foi mantido nas comparações 1 e 3. Na análise fatorial original, cada escore de
 menoridade recebeu um corte para recall de pelo menos 99\% na
 calibração do UTKFace (1.499 imagens), aplicado sem reajustes na
 avaliação. Isso é uma meta de calibração, não uma garantia nas
@@ -239,86 +236,174 @@ adultos classificados como menores aumentou de 27,45\% no R0 para
 de 18 anos relatado pelo artigo. Diferenças de dados, rótulos, perdas e
 protocolo impedem atribuir a divergência a um único fator.
 
-\subsection{Reprodução ampliada}
+\subsection{Comparação com corte próprio: mesma base, fotos distintas}
 
-Na CLAP2016, no diagnóstico que igualou o recall em 99,21\% na
-própria base, o $F_2$ para $<18$ foi 0,7233 com só idade e
-0,7717 com quatro cabeças (D), na média das três sementes.
-Transferindo esses cortes ao FG-NET, os valores foram 0,9276 e
-0,9350, com recalls de 99,32\% e 98,33\%, respectivamente. O maior
-$F_2$ no FG-NET, portanto, não significa atingir a meta de recall.
-Com cortes independentes, fixados no
-UTKFace, o resultado na CLAP2016 se inverteu entre só idade e D:
-0,7809 contra 0,6687. O ganho depende da política de corte e da base.
+Para cada modelo e semente, escolhemos a pontuação mínima que sinaliza
+um menor mirando recall de 99\% na calibração. No UTKFace usamos 1.499
+fotos para o corte (270 menores) e outras 1.747 para medir o resultado
+(328 menores). Na CLAP2016 usamos a validação oficial (1.500 fotos,
+299 menores), também usada para seleção de checkpoint, e medimos no teste
+oficial (1.978 fotos, 380 menores). As divisões de treino não mudam:
+trocar o corte muda a decisão, não os pesos do modelo. Damos destaque ao
+corte próprio porque ele responde a uma pergunta prática: se há fotos
+rotuladas da população de interesse para calibrar o modelo, como ele se
+sai em outras fotos dessa mesma base? Já transferir o corte avalia o que
+acontece quando essa calibração local não está disponível.
 
-\subsection{Três contribuições}
+\begin{table}[H]\centering\small
+\caption{Comparação na própria base: $F_2$ e recall (\%) para menores de 18. Médias das sementes 17, 42 e 2026; nenhum corte foi escolhido nas fotos desta tabela.}
+\begin{tabular}{lrr}\toprule
+Modelo & UTK extra: $F_2$ / recall & CLAP: $F_2$ / recall \\ \midrule
+Só idade & 0,7367 / 99,59 & 0,7260 / 99,12 \\
+Idade + quatro (D) & 0,7411 / 99,70 & 0,7511 / 99,30 \\
+Três contribuições & 0,7669 / 99,70 & 0,7856 / 98,86 \\
+\bottomrule\end{tabular}\end{table}
+
+D superou só idade em duas de três sementes no UTKFace e nas três na CLAP;
+a direção média coincide com o artigo, mas as diferenças entre sementes
+e o recall efetivamente alcançado importam. No UTKFace, D e a combinação
+(faixas + aparente + 13/16) encontraram 327 de 328 menores em cada
+semente. Com o mesmo número de menores detectados, o ganho de $F_2$ do
+combinado vem de menos adultos sinalizados. Na CLAP, o combinado elevou
+o $F_2$, mas só atingiu 99\% de recall em uma das três sementes.
+
+\subsection{Sensibilidade ao corte e avaliação externa}
+
+Calculamos também a média aritmética dos dois cortes de validação
+\emph{do mesmo modelo e semente}. No UTKFace extra, o combinado subiu
+de 0,7669 para 0,8140 em $F_2$, mas o recall caiu de 99,70\% para
+98,98\%. Este foi o maior $F_2$ médio entre os três modelos nessa
+comparação de corte próprio e médio nas duas bases; não é um recorde
+geral. Na CLAP com corte médio, só idade superou D (0,7542 contra
+0,7181); com corte transferido só do UTKFace, também (0,7809 contra
+0,6687). Nesse último caso D identificou todos os menores, mas
+sinalizou mais adultos. Na direção oposta, com corte da validação CLAP
+no UTKFace extra, D alcançou 0,8158 / 98,88\% contra 0,6842 / 99,70\%
+de só idade ($F_2$ / recall). Esse 0,8158 não pertence à comparação
+restrita a corte próprio ou médio. Assim, avaliar o mesmo treino sob outra regra
+pode inverter a ordem sem que o modelo tenha aprendido nada novo.
+
+\begin{table}[H]\centering\small
+\caption{Transferência ao FG-NET: $F_2$ / recall (\%), média das três sementes. Nenhum corte foi calibrado no FG-NET.}
+\begin{tabular}{lrr}\toprule
+Origem do corte & Só idade & Quatro perguntas \\ \midrule
+UTK & 0,9349 / 98,96 & 0,9239 / 100,00 \\
+CLAP & 0,9283 / 99,32 & 0,9345 / 98,80 \\
+Médio & 0,9318 / 99,22 & 0,9312 / 99,43 \\
+\bottomrule\end{tabular}\end{table}
+
+Por que um $F_2$ de 0,93 no FG-NET não define o melhor modelo? A
+Tabela~\ref{tab:composicao} mostra o resultado de uma regra que não
+analisa a imagem: chamar todos de menores. Ela encontra todos os menores
+e erra todos os adultos em qualquer base. Mesmo assim, seu $F_2$ fica
+perto de 0,90 no FG-NET e de 0,54 nas outras duas bases.
+
+\begin{table}[H]\centering\small
+\caption{Composição da avaliação em fotos e referência sem modelo para o limite de 18 anos.}
+\label{tab:composicao}
+\begin{tabular}{lrrrr}\toprule
+Base & Fotos & Menores & Adultos & $F_2$ se todos forem menores \\ \midrule
+UTKFace extra & 1.747 & 328 & 1.419 & 0,536 \\
+CLAP2016 & 1.978 & 380 & 1.598 & 0,543 \\
+FG-NET & 1.002 & 640 & 362 & 0,898 \\
+\bottomrule\end{tabular}\end{table}
+
+O FG-NET reúne apenas 82 pessoas fotografadas em diferentes idades:
+as 362 fotos de adultos não representam 362 adultos distintos. Há menos
+exemplos para avaliar falsos alarmes, e menores são maioria, ao contrário
+das outras bases. Isso ajuda a explicar o nível do $F_2$; não demonstra
+que as fotos sejam fáceis nem que o modelo as tenha memorizado. Com o
+corte da CLAP, D superou só idade no FG-NET, mas ficou abaixo de 99\%
+de recall; com o corte do UTKFace, atingiu 100\% e perdeu em $F_2$.
+Por isso comparamos modelos nas mesmas fotos sob o mesmo protocolo e
+examinamos o recall alcançado, em vez de escolher pelo maior número
+observado entre bases diferentes.
+
+Como diagnóstico distinto, ao escolher e medir o corte nas próprias
+fotos de teste CLAP, ambos alcançaram 99,21\% de recall e o $F_2$ foi
+0,7233 (idade) e 0,7717 (D). Transferidos esses cortes ao FG-NET,
+os valores foram 0,9276 e 0,9350. Esse diagnóstico a recall igualado
+não substitui a avaliação com calibração separada.
+
+\subsection{Três contribuições com controle comum}
+
+Adotamos D como referência e cruzamos três mudanças em oito configurações.
+Na primeira, a saída de cinco faixas (até 11, 12--14, 15--17, 18--20 e
+21+) substitui as quatro perguntas. Somar as três primeiras probabilidades
+produz o escore para menores de 18 sem inversões na ordem dos escores.
+Na segunda, uma tarefa auxiliar de peso 0,25 usa idade aparente anotada
+apenas nas 4.112 fotos de treino da CLAP2016; não requer anotação na
+inferência. Na terceira, acrescentam-se cabeças para 13 e 16, mantendo o
+peso total da perda de menoridade. As três mudanças preservam a estimativa
+numérica de idade. Cada configuração usou as mesmas três sementes.
+Reavaliamos ainda os três modelos balanceados de só idade da reprodução,
+sem retreino, no mesmo protocolo de cortes fixos.
 
 \begin{table}[H]
 \centering
-\caption{$F_2$ médio antes e depois de cada intervenção, com cortes
-  fixados na calibração UTKFace. Cada linha tem seu próprio controle.}
+\caption{$F_2$ para menores de 18: média de três sementes por base.
+A última coluna atribui o mesmo peso a cada base. Cortes fixados no UTKFace.}
 \label{tab:contrib}
-\begin{tabular}{lccc}
+\small
+\begin{tabular}{lrrrr}
 \toprule
-Intervenção e limiar & UTKFace extra & CLAP2016 & FG-NET \\
+Modelo & UTK extra & CLAP2016 & FG-NET & Média \\
 \midrule
-Cinco faixas ($<18$) & $0{,}741\to0{,}765$ & $0{,}669\to0{,}697$ & $0{,}924\to0{,}923$ \\
-Idade aparente ($<18$) & $0{,}765\to0{,}771$ & $0{,}697\to0{,}715$ & $0{,}923\to0{,}927$ \\
-Cabeças de 13/16 (média) & não avaliado & $0{,}850\to0{,}735$ & $0{,}915\to0{,}932$ \\
+Só idade (referência) & 0,7367 & 0,7809 & 0,9349 & 0,8175 \\
+D: idade + quatro perguntas & 0,7411 & 0,6687 & 0,9239 & 0,7779 \\
+D + idade aparente & 0,7515 & 0,6883 & 0,9247 & 0,7882 \\
+D + 13/16 & 0,7520 & 0,6750 & 0,9237 & 0,7836 \\
+Cinco faixas & 0,7651 & 0,6969 & 0,9232 & 0,7951 \\
+13/16 + aparente & 0,7532 & 0,6868 & 0,9258 & 0,7886 \\
+Faixas + 13/16 & 0,7701 & 0,6995 & 0,9255 & 0,7984 \\
+Faixas + aparente & 0,7712 & 0,7148 & 0,9272 & 0,8044 \\
+As três ideias & 0,7669 & 0,7075 & 0,9272 & 0,8005 \\
 \bottomrule
 \end{tabular}
 \end{table}
 
-\paragraph{1. Cinco faixas de idade.}
-A hipótese era impor a ordem lógica dos escores e reduzir os falsos
-alarmes em $<18$ no mesmo recall. Em relação a D, substituímos as quatro
-perguntas por uma saída de cinco classes: até 11, 12--14, 15--17, 18--20
-e 21 ou mais. A idade numérica permaneceu; para $<18$, somamos as três
-primeiras probabilidades. A soma acumulada eliminou inversões nas
-três bases e sementes, sem garantir coerência de decisões tomadas
-com cortes distintos. Com cortes fixos, o $F_2$ aumentou no UTKFace
-extra e na CLAP2016 e ficou praticamente igual no FG-NET
-(Tabela~\ref{tab:contrib}). Ao igualar o recall na própria base,
-houve 29 falsos alarmes a mais por rodada no UTKFace extra (queda
-de $F_2$ nas três sementes) e 14 a menos na CLAP2016 (ganho em
-duas sementes). A coerência melhorou; a detecção, não uniformemente.
+Para menores de 18, as faixas tiveram o maior ganho médio entre as mudanças
+isoladas; a idade aparente elevou o $F_2$ de D nas três bases.
+Entre as extensões de D na Tabela~\ref{tab:contrib}, faixas com idade
+aparente obteve o maior $F_2$ médio (0,8044), atribuindo o mesmo peso às
+três bases e mantendo os cortes da validação UTKFace. Superou D em
+cada uma das três sementes nas três bases; os desvios-padrão de $F_2$
+foram 0,0093, 0,0139 e 0,0044, respectivamente. Na CLAP2016, o número
+médio de adultos sinalizados caiu de 942 para 755; o recall passou de
+100\% a 99,82\%. Frente às faixas sozinhas, a redução foi de 67, não
+187. A terceira intervenção não trouxe ganho médio adicional.
 
-\paragraph{2. Idade aparente como tarefa auxiliar.}
-A hipótese era reduzir falsos alarmes sem piorar o recall.
-Ao modelo de cinco faixas, somamos uma perda auxiliar com peso
-0,25 para estimar a faixa de idade aparente, anotada por
-avaliadores, nas 4.112 imagens CLAP2016 de treino. O alvo
-principal continuou sendo a idade anotada como real. A cabeça
-auxiliar não é usada na inferência. Com corte fixo, houve cerca
-de 17, 67 e 13 falsos alarmes a menos por rodada nas três bases,
-respectivamente, sem queda no recall médio. No FG-NET, identificou
-os 640 menores nas três sementes. Com recall igualado, o $F_2$
-subiu de 0,805 para 0,811 no UTKFace extra e caiu de 0,776 para
-0,773 na CLAP2016. O ganho com corte fixo é promissor, mas não
-prova melhor discriminação em todo ponto de operação.
+Entre as nove linhas da Tabela~\ref{tab:contrib}, só idade obteve o maior $F_2$ médio, mas o recall foi 99,59\% no UTKFace
+extra, 98,25\% na CLAP2016 e 98,96\% no FG-NET. A dupla faixas e
+aparente obteve 99,70\%, 99,82\% e 100\%, respectivamente. Assim, o
+maior $F_2$ não identifica necessariamente o modelo que preservou a
+meta de recall. Os cortes foram escolhidos antes da avaliação, mas as
+bases já haviam sido consultadas durante a exploração.
 
-\paragraph{3. Cabeças de 13 e 16 anos.}
-A hipótese foi que as cabeças sugeridas elevariam o $F_2$ médio
-desses dois limiares.
-Comparamos a variante F com suas quatro cabeças com outra que
-acrescenta as duas cabeças, mantendo o peso binário total em 1.
-A média caiu na CLAP2016 e subiu no FG-NET
-(Tabela~\ref{tab:contrib}); a hipótese não recebeu apoio
-consistente. Na campanha inicial, em outra configuração de
-perda, R4 versus R6 também reduziu o $F_2$ médio nos dois limiares,
-de 0,9420 para 0,9324, com desvios pareados negativos nas três
-sementes ($-0{,}0135$, $-0{,}0091$, $-0{,}0060$). Esse diagnóstico
-de seleção não deve ser confundido com a avaliação ampliada.
+Para os limites de 13 e 16 anos, comparamos usar a idade estimada por D
+com responder diretamente pelas duas cabeças adicionais, sem faixas nem
+idade aparente. Com cortes da validação UTKFace, o $F_2$ médio dos dois
+limites caiu de 0,854 para 0,802 na CLAP2016 e subiu de 0,913 para
+0,928 no FG-NET. Na Tabela~\ref{tab:limites-proprios}, os modelos são
+os mesmos; muda a origem dos cortes. Na CLAP2016, calibrar na validação
+da própria base inverteu o resultado da comparação.
 
-Os deltas pareados mostraram variação entre sementes: na ordem UTKFace
-extra, CLAP2016 e FG-NET, os desvios-padrão do delta de $F_2$ foram
-0,0103, 0,0106 e 0,0031 para cinco faixas; 0,0147, 0,0151 e 0,0028
-para idade aparente. Para 13/16, foram 0,0016 na CLAP2016 e 0,0015
-no FG-NET. Os resultados por semente e os controles estão nas
-\href{https://github.com/gantonioo003/agelens-mlops/tree/main/reports/paper-replication}
-{tabelas experimentais} \cite{repo}. Três sementes não medem a
-incerteza sobre novas populações. Não combinamos 13/16 com a
-arquitetura de faixas e não selecionamos variante no teste reservado.
+\begin{table}[H]
+\centering
+\caption{$F_2$ nos limites de 13 e 16 anos: média dos dois limites e
+das sementes 17, 42 e 2026. Nenhum corte foi ajustado no FG-NET.}
+\label{tab:limites-proprios}
+\small
+\begin{tabular}{llrr}
+\toprule
+Base avaliada & Validação usada no corte & Idade estimada (D) & D + 13/16 \\
+\midrule
+UTKFace extra & UTKFace  & 0,905 & 0,882 \\
+CLAP2016      & CLAP2016 & 0,647 & 0,694 \\
+FG-NET        & CLAP2016 & 0,882 & 0,926 \\
+\bottomrule
+\end{tabular}
+\end{table}
 
 \subsection{Seleção e calibração para a demonstração}
 
@@ -380,7 +465,7 @@ e semente com seus parâmetros, métricas e pesos. As três contribuições
 preservam 18 avaliações retrospectivas. Em uma segunda execução, o MLflow
 acompanhou o treino desde a primeira época: cinco variantes em três sementes,
 pois duas comparações usam o mesmo modelo de cinco faixas. Cada run guarda o
-MAE de seleção por época, as métricas finais e os pesos. A API continua servindo R0.
+MAE de seleção por época, as métricas finais e os pesos. A campanha com controle D acrescentou 24 runs ao MLflow (oito configurações por três sementes). A API continua servindo R0.
 
 A verificação em instalação Docker limpa usou somente um PNG sintético.
 Com a API desligada, o evento apareceu na fila e o painel sinalizou a
@@ -416,13 +501,16 @@ Os dados operacionais ficam locais, com política de retenção de sete dias.
 O protótipo não deve ser exposto à Internet nem usado como mecanismo
 de verificação etária ou de bloqueio de acesso.
 
-Em síntese, as cinco faixas corrigiram a incoerência entre escores;
-a idade aparente deu o melhor sinal de redução de falsos alarmes
-com o corte fixo; as cabeças de 13 e 16 anos não ajudaram
-consistentemente. O R0 continua na demonstração: integração do
-sistema não comprova validade para controle de acesso. Uma avaliação
-confirmatória com protocolo congelado e dados ainda não consultados
-é necessária antes de afirmar generalização.
+Na comparação principal, calibrar em fotos separadas da própria base
+favoreceu quatro perguntas em média nos dois testes, com ganho menor no
+UTKFace. Com as três contribuições juntas, o UTKFace manteve 99,70\%
+de recall; na CLAP, o maior $F_2$ veio com recall abaixo da meta.
+Com corte médio, a combinação atingiu seu pico no UTKFace extra na
+semente 2026 ($F_2=0{,}8207$; 325 de 328 menores detectados, ou 99,09\%).
+Esse resultado individual não substitui a comparação pelas três sementes.
+A mudança de ênfase é descritiva, após a exploração:
+a hipótese de generalização requer novos dados e uma política de corte
+fixada antes da avaliação. A demonstração continua servindo R0.
 
 \begin{thebibliography}{99}
 
@@ -469,4 +557,5 @@ Visual-Linguistic Manner. In \textit{CVPR}, p. 18697--18709.
 {Artigo}.
 
 \end{thebibliography}
+\input{cortes-apendice}
 \end{document}

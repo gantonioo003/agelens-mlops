@@ -2,19 +2,19 @@
 
 ## O que mostrar
 
-Use a [apresentação atualizada](../reports/Apresentacao_AgeLens.pptx)
-e o [relatório SBC](../reports/Relatorio_AgeLens_SBC.pdf) como versões finais.
+Use a [apresentação oral de 7 a 10 minutos](../reports/Apresentacao_AgeLens_7_a_10_min.pptx) e o [relatório SBC](../reports/Relatorio_AgeLens_SBC.pdf). A [versão técnica](../reports/Apresentacao_AgeLens.pptx) inclui a arquitetura da demonstração.
 
 Apresentação individual de Gabriel Antonio de Oliveira Rocha. Planeje cerca de
-6 minutos de fala e 1 a 2 minutos de demonstração; confirme a duração com o professor.
+8 minutos de fala. Deixe a demonstração pronta para as perguntas.
 
 | Sequência | Ponto principal |
 | --- | --- |
 | Problema e método | Estimar idade por uma foto não comprova idade. FaRL congelado: só idade versus idade mais quatro perguntas (<12, <15, <18 e <21). |
 | Dados e algoritmos | No recorte inicial, R0 foi o melhor estimador (MAE 4,65 anos em val_select). No estudo ampliado, 19.402 imagens de treino de UTKFace e CLAP2016; FG-NET só para avaliação. |
-| Cinco faixas | Os escores deixaram de se contradizer. O F2 abaixo de 18 melhorou em duas bases com corte fixo e não no FG-NET. |
-| Idade aparente | Uma tarefa extra só no treino reduziu falsos alarmes nas três bases com corte fixo, sem piorar o recall médio. |
-| Cabeças de 13 e 16 | O F2 médio desses cortes caiu na CLAP2016 e subiu no FG-NET. Sem ganho consistente. |
+| Cinco faixas | Os escores deixaram de se contradizer. O F2 abaixo de 18 melhorou em duas bases com corte fixado no UTKFace e não no FG-NET. |
+| Idade aparente | Uma tarefa extra só no treino reduziu falsos alarmes nas três bases com corte fixo, com recall na CLAP de 100% para 99,82% (controle D, sem faixas). |
+| Perguntas de 13 e 16 | Na CLAP2016, acrescentar as duas perguntas melhorou o F₂ médio desses limites com o corte da própria validação CLAP (0,647 para 0,694), mas piorou com o corte da validação UTKFace (0,854 para 0,802). No FG-NET, houve ganho com ambos os cortes transferidos. |
+| Síntese com controle D | Com corte próprio, D superou só idade em F₂ médio nas duas bases. No UTK extra, o combinado chegou a 0,7669 / 99,70%; com corte médio, 0,8140 / 98,98%. [Tabela e controles](multiage-tres-contribuicoes.md). |
 | Calibração | A meta de 99% de recall vale na escolha do corte, não como garantia em outra base. Nenhum resultado usa o teste reservado do UTKFace. |
 | Arquitetura e demo | Mostre o mesmo evento no simulador, no dashboard e na API. Abra o run do R0 no MLflow. |
 | Limite | A demonstração comprova integração, não generalização nem adequação para controle de acesso. |
@@ -60,7 +60,7 @@ queda da API, persistência após recriação e reenvio sem duplicação.
 | EDA, limpeza e pelo menos cinco visualizações interpretadas | Pronto | [Notebook](../notebooks/04_auditoria_eda.ipynb) e [oito interpretações](task-04-auditoria-eda.md) |
 | Holdout de seleção, calibração separada, CV e busca em grade | Pronto no escopo realizado; sem avaliação do teste reservado | [Protocolo](../configs/protocol-v1.json) e [grade](../reports/task07/cv_candidates.csv) |
 | Baseline, três algoritmos e três contribuições com variabilidade | Pronto | [Comparação](../reports/task07/summary.json), [cinco faixas](../reports/paper-replication/five-bands.json), [idade aparente](../reports/paper-replication/five-bands-objectives.json) e [13/16](../reports/paper-replication/three-extensions.json) |
-| MLflow da pesquisa | 54 treinos da matriz; nas três contribuições, 18 avaliações retrospectivas preservadas e 15 novos treinos com histórico por época | [Matriz final](../reports/paper-replication/matriz-final.md), [avaliações](../reports/paper-replication/mlflow-contribuicoes.json) e [novos treinos](../reports/paper-replication/mlflow-contribuicoes-ao-vivo.json) |
+| MLflow da pesquisa | 24 treinos do controle comum e combinações; 54 treinos da matriz; nas três contribuições, 18 avaliações retrospectivas preservadas e 15 novos treinos com histórico por época | [Matriz final](../reports/paper-replication/matriz-final.md), [avaliações](../reports/paper-replication/mlflow-contribuicoes.json) e [novos treinos](../reports/paper-replication/mlflow-contribuicoes-ao-vivo.json) |
 | Aquisição simulada, Airflow, API, dashboard e Docker | Verificados de ponta a ponta com evento sintético | [Execução](task-14-compose.md) e [ensaio](../reports/task16/verification.json) |
 | Relatório SBC e README com autoria, solução e instruções | PDF final disponível; Google Sites publicado e vinculado no README | [Relatório](../reports/Relatorio_AgeLens_SBC.pdf), [README](../README.md) e [site público](https://sites.google.com/cesar.school/agelens/in%C3%ADcio) |
 
@@ -82,7 +82,7 @@ variantes ampliadas.
   `python tools/install_demo_checkpoint.py "caminho/age_mlp.pt"` na raiz do clone.
   O instalador confere o SHA-256 e não sobrescreve um arquivo divergente. Não inclua dados, credenciais,
   vetores individuais ou pesos na submissão.
-- [ ] Confirmar a duração da apresentação. Antes da aula, manter Docker
+- [ ] Para a apresentação de 7 a 10 minutos, manter Docker
   Desktop, dashboard e MLflow prontos para o ensaio.
 - [ ] Depois de checar a versão remota, entregar no Classroom **somente**
   o [PDF SBC](../reports/Relatorio_AgeLens_SBC.pdf) e o

@@ -1,0 +1,111 @@
+\clearpage
+\appendix
+\section{Resultados por política de corte}
+Em cada célula, o primeiro valor é $F_2$ e o segundo é recall em
+porcentagem; ambos se referem ao mesmo conjunto e à mesma semente.
+O conjunto UTK extra não é o teste reservado original.
+\begin{table}[H]\centering\small
+\caption{Reprodução e combinação das três contribuições, por semente.}
+\begin{tabular}{llrrrr}\toprule
+Teste & Corte & Semente & Só idade & Quatro & Combinado \\ \midrule
+CLAP & CLAP & 17 & 0,7060 / 99,21 & 0,7429 / 99,47 & 0,7884 / 98,42 \\
+CLAP & CLAP & 42 & 0,7284 / 99,21 & 0,7355 / 99,21 & 0,7786 / 99,21 \\
+CLAP & CLAP & 2026 & 0,7437 / 98,95 & 0,7748 / 99,21 & 0,7899 / 98,95 \\
+CLAP & Médio & 17 & 0,7473 / 98,68 & 0,7060 / 99,74 & 0,7564 / 99,21 \\
+CLAP & Médio & 42 & 0,7467 / 98,68 & 0,7119 / 99,74 & 0,7513 / 99,21 \\
+CLAP & Médio & 2026 & 0,7684 / 98,68 & 0,7365 / 99,74 & 0,7582 / 99,21 \\
+UTK extra & Médio & 17 & 0,7047 / 99,70 & 0,7833 / 99,39 & 0,8149 / 98,78 \\
+UTK extra & Médio & 42 & 0,7017 / 99,70 & 0,7764 / 99,70 & 0,8065 / 99,09 \\
+UTK extra & Médio & 2026 & 0,7199 / 99,70 & 0,8061 / 99,09 & 0,8207 / 99,09 \\
+UTK extra & UTK & 17 & 0,7460 / 99,39 & 0,7322 / 99,70 & 0,7524 / 99,70 \\
+UTK extra & UTK & 42 & 0,7199 / 99,70 & 0,7365 / 99,70 & 0,7727 / 99,70 \\
+UTK extra & UTK & 2026 & 0,7442 / 99,70 & 0,7545 / 99,70 & 0,7756 / 99,70 \\
+\bottomrule\end{tabular}\end{table}
+\begin{table}[H]\centering\small
+\caption{Avaliação externa dos modelos de referência: nenhuma foto FG-NET usada para calibrar.}
+\begin{tabular}{lrrr}\toprule
+Corte & Semente & Só idade & Quatro \\ \midrule
+UTK & 17 & 0,9352 / 98,75 & 0,9177 / 100,00 \\
+UTK & 42 & 0,9337 / 99,06 & 0,9257 / 100,00 \\
+UTK & 2026 & 0,9357 / 99,06 & 0,9283 / 100,00 \\
+CLAP & 17 & 0,9280 / 99,53 & 0,9293 / 99,06 \\
+CLAP & 42 & 0,9270 / 99,22 & 0,9345 / 98,91 \\
+CLAP & 2026 & 0,9297 / 99,22 & 0,9397 / 98,44 \\
+Médio & 17 & 0,9316 / 99,22 & 0,9244 / 99,69 \\
+Médio & 42 & 0,9305 / 99,22 & 0,9315 / 99,38 \\
+Médio & 2026 & 0,9333 / 99,22 & 0,9377 / 99,22 \\
+\bottomrule\end{tabular}\end{table}
+\clearpage
+\section{Combinações exploratórias}
+I = idade numérica; D = quatro perguntas; F = cinco faixas; A = idade
+aparente; L = perguntas de 13 e 16. Na contribuição principal F substitui
+D. As linhas com D e F simultâneos são variantes adicionais: treinam
+ambas as saídas, mas decidem por F. A comparação com corte próprio na
+CLAP para todas as 16 variantes foi feita apenas na semente 2026.
+\begin{table}[H]\centering\small
+\caption{Fatorial completo. À esquerda, corte UTK: média entre três bases e três sementes, desvio entre sementes e menor recall médio entre bases. À direita, corte da validação CLAP: resultado no teste CLAP, apenas semente 2026.}
+\begin{tabular}{lrrr}\toprule
+Modelo & $F_2$ médio $\pm$ DP & Recall mín. (\%) & CLAP: $F_2$ / recall (\%) \\ \midrule
+I+A+L & 0,8353 $\pm$ 0,0016 & 98,07 & 0,7611 / 98,95 \\
+I+L & 0,8295 $\pm$ 0,0072 & 98,07 & 0,7575 / 98,95 \\
+I+A & 0,8204 $\pm$ 0,0065 & 98,16 & 0,7381 / 98,95 \\
+I & 0,8175 $\pm$ 0,0073 & 98,25 & 0,7437 / 98,95 \\
+I+F+A & 0,8044 $\pm$ 0,0091 & 99,70 & 0,7898 / 98,68 \\
+I+F+A+L & 0,8005 $\pm$ 0,0105 & 99,70 & 0,7899 / 98,95 \\
+I+F+L & 0,7984 $\pm$ 0,0025 & 99,65 & 0,7683 / 98,95 \\
+I+D+F+A & 0,7973 $\pm$ 0,0014 & 99,59 & 0,7767 / 99,21 \\
+I+F & 0,7951 $\pm$ 0,0076 & 99,70 & 0,7689 / 98,95 \\
+I+D+F+A+L & 0,7947 $\pm$ 0,0033 & 99,59 & 0,7841 / 99,21 \\
+I+D+F & 0,7897 $\pm$ 0,0056 & 99,70 & 0,7576 / 99,21 \\
+I+D+A+L & 0,7886 $\pm$ 0,0131 & 99,70 & 0,7655 / 99,47 \\
+I+D+A & 0,7882 $\pm$ 0,0136 & 99,70 & 0,7717 / 99,47 \\
+I+D+F+L & 0,7875 $\pm$ 0,0072 & 99,70 & 0,7579 / 99,21 \\
+I+D+L & 0,7836 $\pm$ 0,0247 & 99,74 & 0,7648 / 98,95 \\
+I+D & 0,7779 $\pm$ 0,0094 & 99,70 & 0,7748 / 99,21 \\
+\bottomrule\end{tabular}\end{table}
+No protocolo fixo, I+A+L atingiu a maior média de $F_2$ (0,8353),
+mas não preservou o alvo de recall em todas as bases. I+F+A foi
+a melhor média entre os modelos com recall médio de pelo menos 99\%
+em cada base (0,8044). Isso não garante atingir a meta em cada semente.
+
+\clearpage
+\section{Reprodução reduzida das Tabelas 6 e 7}
+Das 24 configurações distintas, 18 foram adaptadas e seis não foram
+executadas por falta da base CACD2000. A Tabela~\ref{tab:matrix18}
+usa o protocolo diagnóstico da primeira reprodução: o corte foi
+escolhido no teste CLAP para igualar o recall nessa base e depois
+transferido ao FG-NET. Não confundir com corte escolhido na validação
+CLAP. O recall na CLAP foi 99,21\% nas três sementes em cada linha.
+Os identificadores correspondem aos do registro de experimentos.
+
+\begin{table}[H]\centering\small
+\caption{Diagnóstico de menores de 18: média e desvio-padrão entre as
+sementes 17, 42 e 2026. O recall FG é dado como fração, não porcentagem.}
+\label{tab:matrix18}
+\begin{tabular}{lrrr}\toprule
+Configuração & $F_2$ CLAP & $F_2$ FG-NET & Recall FG-NET \\ \midrule
+t6\_age\_only\_balanced & 0,7233 $\pm$ 0,0095 & 0,9276 $\pm$ 0,0007 & 0,9932 $\pm$ 0,0018 \\
+t6\_age\_only\_natural & 0,6879 $\pm$ 0,0099 & 0,9254 $\pm$ 0,0014 & 0,9969 $\pm$ 0,0016 \\
+t6\_age\_plus\_four\_balanced & 0,7717 $\pm$ 0,0243 & 0,9350 $\pm$ 0,0014 & 0,9833 $\pm$ 0,0074 \\
+t6\_age\_plus\_four\_natural & 0,7819 $\pm$ 0,0177 & 0,9368 $\pm$ 0,0005 & 0,9891 $\pm$ 0,0016 \\
+t6\_age\_plus\_18\_balanced & 0,7688 $\pm$ 0,0121 & 0,9346 $\pm$ 0,0033 & 0,9833 $\pm$ 0,0050 \\
+t6\_age\_plus\_18\_natural & 0,8004 $\pm$ 0,0153 & 0,9360 $\pm$ 0,0029 & 0,9849 $\pm$ 0,0074 \\
+t7\_ws\_alpha\_eq5 & 0,7582 $\pm$ 0,0133 & 0,9342 $\pm$ 0,0030 & 0,9948 $\pm$ 0,0033 \\
+t7\_ws\_focal & 0,7697 $\pm$ 0,0027 & 0,9354 $\pm$ 0,0038 & 0,9849 $\pm$ 0,0024 \\
+t7\_ws\_gap1 & 0,7716 $\pm$ 0,0230 & 0,9332 $\pm$ 0,0031 & 0,9797 $\pm$ 0,0083 \\
+t7\_ws\_gap2 & 0,7710 $\pm$ 0,0237 & 0,9347 $\pm$ 0,0027 & 0,9781 $\pm$ 0,0068 \\
+t7\_ws\_gap3 & 0,7560 $\pm$ 0,0289 & 0,9338 $\pm$ 0,0027 & 0,9760 $\pm$ 0,0063 \\
+t7\_ws\_shared\_rel & 0,7512 $\pm$ 0,0333 & 0,9334 $\pm$ 0,0027 & 0,9766 $\pm$ 0,0062 \\
+t7\_ind512 & 0,7621 $\pm$ 0,0091 & 0,9331 $\pm$ 0,0002 & 0,9938 $\pm$ 0,0016 \\
+t7\_ind256 & 0,7604 $\pm$ 0,0026 & 0,9346 $\pm$ 0,0030 & 0,9948 $\pm$ 0,0009 \\
+t7\_ind256\_gap3 & 0,7303 $\pm$ 0,0020 & 0,9311 $\pm$ 0,0018 & 0,9922 $\pm$ 0,0027 \\
+t7\_ind256\_gap3\_focal & 0,7200 $\pm$ 0,0015 & 0,9273 $\pm$ 0,0020 & 0,9917 $\pm$ 0,0048 \\
+t7\_ind256\_rel & 0,7272 $\pm$ 0,0034 & 0,9292 $\pm$ 0,0035 & 0,9906 $\pm$ 0,0016 \\
+t7\_ind128 & 0,7512 $\pm$ 0,0040 & 0,9345 $\pm$ 0,0022 & 0,9948 $\pm$ 0,0024 \\
+\bottomrule\end{tabular}\end{table}
+
+Na primeira tabela do artigo variam a saída (só idade, idade + uma ou
+quatro perguntas), a distribuição do treino e a presença de CACD.
+Na segunda, variam o compartilhamento de pesos, a largura e o tratamento
+de exemplos difíceis ou próximos ao limite. O controle D aparece nas
+duas tabelas do artigo; não é contado duas vezes.

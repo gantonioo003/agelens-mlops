@@ -23,3 +23,5 @@ task 04 e arquitetura do Compose verificado na task 14. A tabela das três
 contribuições usa os JSONs agregados em [paper-replication](../paper-replication/).
 A figura da task 09 é histórica e não faz parte do PDF final. A compilação não
 lê imagens do dataset, features individuais ou resultados do teste reservado.
+
+O texto principal distingue calibração própria, transferência e diagnóstico no teste. O arquivo `cortes-apendice.tex` contém os resultados por semente (inclusive no FG-NET) e a comparação das 16 configurações. As fontes são `combined-cutoffs.json`, `cutoff-sources.json`, `full-factorial.json` e `clap-factorial-2026.json` em `reports/paper-replication/`.

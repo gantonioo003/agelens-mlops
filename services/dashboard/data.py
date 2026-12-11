@@ -86,9 +86,13 @@ def final_research(root=None):
     def read(name):
         return json.loads((root / "paper-replication" / f"{name}.json").read_text(encoding="utf-8"))
 
+    source_metrics = read("cutoff-sources")["summary"]
+    combined = read("combined-cutoffs")
     matrix = read("matriz-final")["configurations"]
     bands = read("five-bands")["summary"]
     apparent = read("five-bands-objectives")["summary"]
+    arms = read("common-control")["summary"]
+    age_only = read("age-only-fixed")
     extensions = read("three-extensions")["runs"]
 
     def reproduction_metrics(variant, dataset, policy):
@@ -106,9 +110,24 @@ def final_research(root=None):
 
     rows = []
     for dataset, label in RESEARCH_BASES.items():
+        split = "utk_extra" if dataset == "utk_extra_validation" else dataset
+        cutoffs = {}
+        for origin in ("utk_cal", "clap_val", "midpoint"):
+            measures = source_metrics[origin][split].copy()
+            matches = [x for x in combined if x["cut_source"] == origin and x["dataset"] == split]
+            if matches:
+                if sorted(x["seed"] for x in matches) != [17, 42, 2026]:
+                    raise ValueError("Sementes incompletas no comparativo de cortes")
+                measures["combined"] = {k: mean(x["models"]["combined"][k] for x in matches)
+                                        for k in ("f2", "recall")}
+            cutoffs[origin] = measures
         fixed = apparent[dataset]["fixed_recall_cutoff"]
         rows.append({
             "name": label,
+            "cutoffs": cutoffs,
+            "own_cut": {"utk_extra": "utk_cal", "clap_test": "clap_val"}.get(split),
+            "fixed_arms": {"Só idade": mean(r["eval"][label]["f2"] for r in age_only),
+                           **{name: values[label]["18"]["f2"]["mean"] for name, values in arms.items()}},
             "bands_f2": bands[dataset]["fixed"]["f2"],
             "false_positives": {
                 name: fixed[name]["fp"]["mean"] for name in ("reference", "apparent_age")

@@ -28,8 +28,6 @@ await fs.mkdir(staging, { recursive: true });
 const paper = "https://arxiv.org/abs/2506.10689v2";
 const json = async (name) => JSON.parse(await fs.readFile(path.join(root, "reports", name), "utf8"));
 const band = await json("paper-replication/five-bands.json");
-const objectives = await json("paper-replication/five-bands-objectives.json");
-const heads = await json("paper-replication/three-extensions.json");
 const demo = await json("task16/verification.json");
 const keys = ["utk_extra_validation", "clap_test", "fgnet_test"];
 const bases = ["UTKFace extra", "CLAP2016", "FG-NET"];
@@ -117,16 +115,15 @@ function line(s, name, value, top, color = body) {
 {
   const s = frame("REPRODUÇÃO REDUZIDA", "Idade ou perguntas de menoridade?",
     "FaRL congelado transforma a foto em 512 atributos. Só o MLP aprende.",
-    "Fonte: Gaul et al. (2025) e reprodução ampliada do AgeLens.");
+    "Corte da validação da própria base; teste separado. Médias de 17, 42 e 2026.");
   table(s, [
-    ["Saídas do modelo", "F₂ na CLAP2016", "F₂ no FG-NET"],
-    ["Só idade", "0,7233", "0,9276"],
-    ["Idade + quatro perguntas (D)", "0,7717", "0,9350"],
-  ], [566, 285, 285], 220);
-  line(s, "Recall no FG-NET", "Com o corte da CLAP2016: 99,32% com só idade e 98,33% com quatro perguntas.", 470);
-  notes(s, ["As quatro perguntas são <12, <15, <18 e <21. O recall na CLAP2016 foi 99,21% nos dois modelos.",
-    "Com corte independente do UTKFace, a vantagem se inverte na CLAP2016: 0,7809 com só idade e 0,6687 no D."],
-    [paper, "reports/paper-replication/matriz-final.md"]);
+    ["Modelo · F₂ / recall", "UTKFace extra", "CLAP2016"],
+    ["Só idade", "0,7367 / 99,59%", "0,7260 / 99,12%"],
+    ["Idade + quatro perguntas", "0,7411 / 99,70%", "0,7511 / 99,30%"],
+    ["Três contribuições juntas", "0,7669 / 99,70%", "0,7856 / 98,86%"],
+  ], [506,315,315], 222);
+  line(s, "Recall no UTK", "Com o corte próprio, D e o combinado encontraram 327 dos 328 menores em cada semente.", 487);
+  notes(s, ["D superou só idade em duas sementes no UTKFace e em três na CLAP. Com o corte UTK na CLAP, só idade ganha em F₂: 0,7809 contra 0,6687."], [paper, "reports/paper-replication/combined-cutoffs.json"]);
 }
 
 {
@@ -137,7 +134,7 @@ function line(s, name, value, top, color = body) {
     ["Partição", "Imagens", "Uso"],
     ["UTKFace + CLAP2016", "19.402", "Treino ampliado"],
     ["UTKFace + CLAP2016", "3.000", "Seleção do checkpoint"],
-    ["UTKFace", "1.499", "Cortes com alvo de 99% de recall"],
+    ["UTK calibração / CLAP validação", "1.499 / 1.500", "Cortes para recall ≥99%"],
     ["UTKFace extra / CLAP2016 / FG-NET", "1.747 / 1.978 / 1.002", "Avaliação com cortes fixos"],
   ], [418, 285, 433], 220);
   line(s, "Reserva", "As 3.000 imagens do teste reservado do UTKFace não entraram na avaliação.", 527);
@@ -150,7 +147,7 @@ function line(s, name, value, top, color = body) {
 {
   const s = frame("CONTRIBUIÇÃO 1", "Cinco faixas eliminaram contradições",
     "Mantivemos a idade numérica e trocamos quatro perguntas separadas por uma saída de cinco classes.",
-    "Fonte: comparação pareada D × cinco faixas. Médias de três sementes com cortes fixos.");
+    "Fonte: comparação pareada D × cinco faixas. Cortes UTK; sementes 17, 42 e 2026.");
   const labels = ["0 a 11", "12 a 14", "15 a 17", "18 a 20", "21 ou mais"];
   for (const [i, label] of labels.entries()) {
     const x = 72 + i * 228;
@@ -176,40 +173,27 @@ function line(s, name, value, top, color = body) {
 {
   const s = frame("CONTRIBUIÇÃO 2", "Idade aparente reduziu falsos alarmes",
     "A tarefa extra aprende a idade que avaliadores achavam que a pessoa tinha. Ela sai do modelo usado na inferência.",
-    "Fonte: cinco faixas × cinco faixas com idade aparente. Médias de três sementes.");
+    "Fonte: controle comum D, cortes UTK; sementes 17, 42 e 2026. Sem faixas.");
   table(s, [
-    ["Comparação com cinco faixas", ...bases],
-    ["F₂ para menores de 18", ...keys.map(k => {
-      const { reference, apparent_age } = objectives.summary[k].fixed_recall_cutoff;
-      return paired(reference.f2.mean, apparent_age.f2.mean);
-    })],
-    ["Falsos alarmes a menos", ...keys.map(k => {
-      const { apparent_age } = objectives.summary[k].fixed_recall_cutoff;
-      return num(-apparent_age.fp.paired_delta, 0);
-    })],
+    ["F₂ para menores de 18", ...bases],
+    ["Controle D", "0,7411", "0,6687", "0,9239"],
+    ["D + aparente", "0,7515", "0,6883", "0,9247"],
   ], [410, 242, 242, 242], 250);
-  line(s, "Resultado", "Com o corte fixo, o recall médio não caiu em nenhuma das três bases.", 468, accent);
-  line(s, "Limite", "Com recall igualado, o F₂ subiu no UTKFace extra e caiu na CLAP2016.", 543);
-  notes(s, ["A faixa de idade aparente veio dos avaliadores da CLAP2016, só em 4.112 fotos de treino. A avaliação usa idade real anotada.",
-    "No FG-NET, a variante encontrou os 640 menores nas três sementes. Não prometa replicar isso em outro conjunto."],
-    ["reports/paper-replication/five-bands-objectives.json"]);
+  line(s, "Resultado", "Na CLAP2016: cerca de 85 falsos alarmes a menos; recall de 100% para 99,82%.", 490);
+  notes(s, ["Aparente é supervisão extra só no treino. A dupla com faixas é outro experimento."], ["reports/paper-replication/common-control.json"]);
 }
 
 {
   const s = frame("CONTRIBUIÇÃO 3", "Adicionar 13 e 16 não ajudou sempre",
     "Testamos a sugestão do enunciado mantendo o peso total das perguntas no treino.",
-    "Fonte: comparação pareada F × F com cabeças de 13 e 16. Médias de três sementes.");
+    "Fonte: D × D com 13 e 16. Corte UTK; F₂ médio dos dois limites e três sementes.");
   table(s, [
-    ["F₂ médio das perguntas <13 e <16", "CLAP2016", "FG-NET"],
-    ["Modelo F, escore derivado da idade", ...["clap_test", "fgnet_test"].map(k =>
-      num(heads.summary.paper_F.fixed_before_test[k].mean_f2_13_16.mean))],
-    ["Modelo F com cabeças dedicadas", ...["clap_test", "fgnet_test"].map(k =>
-      num(heads.summary.plus_13_16.fixed_before_test[k].mean_f2_13_16.mean))],
-  ], [642, 247, 247], 251);
-  line(s, "Resultado", "O F₂ médio caiu na CLAP2016 e subiu no FG-NET com cortes fixos.", 475);
-  notes(s, ["A comparação controla o desenho F. Não testamos as cabeças adicionais combinadas com cinco faixas e idade aparente.",
-    "No estudo inicial, R6 também caiu na média dos dois limiares frente ao R4: 0,9420 para 0,9324."],
-    ["reports/paper-replication/three-extensions.json", "reports/task09/outcome.json"]);
+    ["F₂ médio <13 e <16", ...bases],
+    ["D, usa idade estimada", "0,905", "0,854", "0,913"],
+    ["D + perguntas 13/16", "0,882", "0,802", "0,928"],
+  ], [410, 242, 242, 242], 250);
+  line(s, "Resultado", "A melhora nos dois limites ocorreu apenas no FG-NET.", 490);
+  notes(s, ["Não confundir estas métricas com F₂ abaixo de 18."], ["reports/paper-replication/common-control.json"]);
 }
 
 {
@@ -232,12 +216,12 @@ function line(s, name, value, top, color = body) {
 
 {
   const s = frame("CONCLUSÃO", "O que cada experimento mostrou",
-    "Resultados de pesquisa com cortes fixos. A meta de 99% de recall não é garantia fora da calibração.",
-    "Fonte: relatório SBC do AgeLens, seção Resultados experimentais.");
+    "O resultado depende de onde a régua é escolhida e da meta de recall.",
+    "Menores de 18, médias das sementes 17, 42 e 2026. FG-NET não entrou na calibração.");
   const recap = [
-    ["Cinco faixas", "Corrigiu as contradições dos escores. O ganho em F₂ variou entre bases."],
-    ["Idade aparente", "Reduziu falsos alarmes nas três bases. Vale confirmar em dados ainda não consultados."],
-    ["Cabeças de 13 e 16", "O ganho não foi consistente."],
+    ["UTKFace extra: três ideias com corte próprio", "F₂ 0,7669 e recall 99,70%. Com o médio: F₂ 0,8140, mas recall 98,98%."],
+    ["CLAP: trocar a origem do corte inverte a ordem", "Quatro perguntas superam só idade com corte próprio, mas perdem com o médio ou com o do UTK."],
+    ["FG-NET: corte da validação CLAP", "Só idade: F₂ 0,9283 / recall 99,32%. Quatro perguntas: 0,9345 / 98,80%."],
   ];
   for (const [i, [label, claim]] of recap.entries()) {
     const y = 229 + i * 105;

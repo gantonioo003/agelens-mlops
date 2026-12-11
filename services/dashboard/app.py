@@ -286,27 +286,28 @@ def score(value):
 
 
 def reproduction_view(rows, policy):
-    clap = policy == "clap"
-    key = "reproduction_clap" if clap else "reproduction"
-    label = "CLAP2016" if clap else "UTKFace"
-    return [
-        table(
-            ("Base", "F₂", "Recall"),
-            [cells([
-                row["name"],
-                change(result["age"]["f2"], result["multi"]["f2"], score),
-                change(result["age"]["recall"], result["multi"]["recall"], percent),
-            ]) for row in rows if (result := row[key])],
-            f"Reprodução com cortes fixados na {label}" if clap else "Reprodução com cortes fixados no UTKFace",
-        ),
-        html.P(
-            "Com o mesmo recall na CLAP2016, as quatro perguntas melhoraram o F₂. "
-            "No FG-NET, o recall do modelo com quatro perguntas ficou abaixo da meta de 99%."
-            if clap else
-            "Com esse corte, as quatro perguntas aumentaram o recall, mas reduziram o F₂ nas duas bases.",
-            className="result-note",
-        ),
-    ]
+    def pair(metrics):
+        return f"{number(metrics['f2'], 4)} / {number(100 * metrics['recall'], 2)}%" if metrics else "—"
+
+    entries = []
+    for row in rows:
+        origin = row["own_cut"] if policy == "own" else policy
+        if origin is None:
+            continue
+        measures = row["cutoffs"][origin]
+        entries.append(cells([row["name"], {"utk_cal": "UTKFace", "clap_val": "CLAP2016",
+                                             "midpoint": "Médio"}[origin],
+                              pair(measures.get("age_only")), pair(measures.get("age_plus_four")),
+                              pair(measures.get("combined"))]))
+    notes = {
+        "own": "UTKFace extra: quatro perguntas e combinado encontraram 327 dos 328 menores em cada semente.",
+        "utk_cal": "Na CLAP, só idade tem F₂ maior. Quatro perguntas chegam a 100% de recall, com mais adultos sinalizados.",
+        "clap_val": "O corte vem da validação CLAP, não do teste. No FG-NET, D melhora o F₂, mas fica abaixo de 99% de recall.",
+        "midpoint": "Combinado no UTKFace extra: F₂ de 0,8140, mas recall médio de 98,98%.",
+    }
+    return [table(("Teste", "Corte", "Só idade", "4 perguntas", "Três ideias"), entries,
+                  "F₂ / recall por base de teste"), html.P(notes[policy], className="result-note")]
+
 
 
 def research_view(rows):
@@ -316,7 +317,27 @@ def research_view(rows):
             html.P("Compare as versões do modelo e veja o efeito da escolha do corte."),
         ], className="section-head"),
         html.Section([
-            html.H3("Idade aparente reduziu falsos alarmes"),
+            html.H3("Que diferença faz a origem do corte?"),
+            html.P("Menores de 18 · F₂ e recall do mesmo teste · médias das sementes 17, 42 e 2026."),
+            html.Fieldset(
+                [
+                    html.Legend("Onde foi escolhido o corte?"),
+                    dcc.RadioItems(
+                        id="cutoff-policy", value="own", inline=True, className="cutoff-choices",
+                        options=[{"label": "Próprio", "value": "own"}, {"label": "UTKFace", "value": "utk_cal"},
+                                 {"label": "CLAP2016", "value": "clap_val"}, {"label": "Médio", "value": "midpoint"}],
+                    ),
+                ],
+                className="cutoff-control",
+            ),
+            html.Div(reproduction_view(rows, "own"), id="reproduction-results"),
+            html.P(
+                "Sem corte próprio no FG-NET. Traço: combinação não avaliada nesta análise. Teste reservado do UTKFace não usado.",
+                className="caption",
+            ),
+        ], className="band"),
+        html.Section([
+            html.H3("O efeito da idade aparente sobre as cinco faixas"),
             html.P("Adultos sinalizados por engano, antes e depois do exercício extra de idade aparente."),
             html.Div([
                 metric(
@@ -330,37 +351,25 @@ def research_view(rows):
             html.P("Médias de três sementes, com cortes fixados no UTKFace. O controle já usa cinco faixas.", className="caption"),
         ], className="band"),
         html.Section([
-            html.H3("O que mudou nas outras duas contribuições"),
+            html.H3("Só idade, quatro perguntas e oito combinações de treino"),
+            html.P("F₂ para menores de 18, com corte fixado no UTKFace. A última coluna dá o mesmo peso às três bases."),
             table(
-                ("Base", "Cinco faixas · F₂ <18", "Perguntas 13 e 16 · F₂ médio"),
-                [cells([
-                    row["name"],
-                    change(row["bands_f2"]["independent_questions"], row["bands_f2"]["five_bands"], score),
-                    change(row["extra_heads"]["paper_F"], row["extra_heads"]["plus_13_16"], score)
-                    if row["extra_heads"] else "Não avaliado",
-                ]) for row in rows],
-                "Comparação das contribuições com cortes fixos",
+                ("Configuração", *(r["name"] for r in rows), "Média"),
+                [cells([label, *(number(r["fixed_arms"][key], 4) for r in rows),
+                        number(sum(r["fixed_arms"][key] for r in rows) / len(rows), 4)])
+                 for key, label in [
+                     ("Só idade", "Só idade"), ("D", "Idade + quatro perguntas (D)"),
+                     ("faixas", "Cinco faixas"), ("aparente", "Idade aparente"),
+                     ("13/16", "Perguntas 13/16"), ("faixas+aparente", "Faixas + aparente"),
+                     ("faixas+13/16", "Faixas + 13/16"), ("13/16+aparente", "13/16 + aparente"),
+                     ("faixas+13/16+aparente", "As três ideias"),
+                 ] if rows],
+                "F₂ em três sementes por configuração",
             ),
+            html.P("Entre as nove linhas acima, só idade teve o maior F₂ médio, mas recall abaixo de 99% na CLAP2016 e no FG-NET. "
+                   "Entre as extensões de D, faixas + aparente teve a melhor média.", className="result-note"),
         ], className="band"),
-        html.Section([
-            html.H3("Reprodução do artigo"),
-            html.P("Só idade → idade mais quatro perguntas, para menores de 18."),
-            html.Fieldset(
-                [
-                    html.Legend("Onde foi escolhido o corte?"),
-                    dcc.RadioItems(
-                        id="cutoff-policy", value="clap", inline=True, className="cutoff-choices",
-                        options=[{"label": "CLAP2016", "value": "clap"}, {"label": "UTKFace", "value": "utk"}],
-                    ),
-                ],
-                className="cutoff-control",
-            ),
-            html.Div(reproduction_view(rows, "clap"), id="reproduction-results"),
-            html.P(
-                "O teste reservado do UTKFace não foi usado.",
-                className="caption",
-            ),
-        ], className="band"),
+
     ]
 
 

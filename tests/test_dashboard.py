@@ -38,6 +38,15 @@ def test_final_research_uses_fixed_utkface_cutoffs():
     assert fgnet["extra_heads"]["plus_13_16"] > fgnet["extra_heads"]["paper_F"]
 
 
+def test_cutoff_comparison_keeps_test_sets_and_seeds_separate():
+    utk, clap, fg = final_research()
+    assert fg["own_cut"] is None
+    assert utk["cutoffs"][utk["own_cut"]]["combined"]["recall"] == pytest.approx(327 / 328)
+    assert utk["cutoffs"]["midpoint"]["combined"]["f2"] == pytest.approx(.8140, abs=.0001)
+    assert clap["cutoffs"][clap["own_cut"]]["age_plus_four"]["f2"] > clap["cutoffs"][clap["own_cut"]]["age_only"]["f2"]
+    assert clap["cutoffs"]["utk_cal"]["age_plus_four"]["f2"] < clap["cutoffs"]["utk_cal"]["age_only"]["f2"]
+
+
 def callback(read_operations, read_health):
     pytest.importorskip("dash")
     pytest.importorskip("psycopg")
