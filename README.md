@@ -32,7 +32,7 @@ A API usa o **combinado** (cinco faixas + idade aparente + 13/16, semente 2026).
 python tools/install_demo_checkpoint.py "caminho/head.pt"
 ~~~
 
-**Contato para executar a demo em outro computador:** para solicitar acesso ao arquivo `head.pt` para uso acadêmico, escreva para Gabriel Antonio de Oliveira Rocha: [gantonioo102003@gmail.com](mailto:gantonioo102003@gmail.com). Não é necessário compartilhar senhas ou o arquivo `.env`.
+**Contato para executar a demo em outro computador:** para solicitar acesso ao arquivo `head.pt` para uso acadêmico, escreva para Gabriel Antonio de Oliveira Rocha: [gabriel.antonio.de.oliveira.rocha@gmail.com](mailto:gabriel.antonio.de.oliveira.rocha@gmail.com). Não é necessário compartilhar senhas ou o arquivo `.env`.
 
 Depois do preparo, basta um comando para construir e subir a pilha:
 
