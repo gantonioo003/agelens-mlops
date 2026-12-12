@@ -28,7 +28,7 @@ await fs.mkdir(staging, { recursive: true });
 const paper = "https://arxiv.org/abs/2506.10689v2";
 const json = async (name) => JSON.parse(await fs.readFile(path.join(root, "reports", name), "utf8"));
 const band = await json("paper-replication/five-bands.json");
-const demo = await json("task16/verification.json");
+const deployment = JSON.parse(await fs.readFile(path.join(root, "configs/deployment-combined.json"), "utf8"));
 const keys = ["utk_extra_validation", "clap_test", "fgnet_test"];
 const bases = ["UTKFace extra", "CLAP2016", "FG-NET"];
 const num = (v, digits = 3) => v.toFixed(digits).replace(".", ",");
@@ -198,9 +198,9 @@ function line(s, name, value, top, color = body) {
 
 {
   const s = frame("DEMONSTRAÇÃO", "Da fila ao dashboard",
-    "No Docker Compose, a API serve o modelo R0 registrado no MLflow.",
-    "Fonte: verificação do AgeLens em Docker Compose com um evento sintético.");
-  const flow = ["Simulador", "MQTT", "PostgreSQL", "Airflow", "API", "Dash"];
+    "Modelo combinado, semente " + deployment.seed + ": a escolha do corte não muda os pesos.",
+    "Fontes: configuração de implantação e roteiro de demonstração do AgeLens.");
+  const flow = ["Envio da foto", "MQTT", "PostgreSQL", "Airflow", "API", "Dash"];
   for (const [i, item] of flow.entries()) {
     const x = 72 + 191 * i;
     rect(s, "Etapa " + item, i === 5 ? "#CEE4DB" : "#E7EEEA", x, 251, 173, 70);
@@ -208,10 +208,10 @@ function line(s, name, value, top, color = body) {
     box.text.alignment = "center";
   }
   line(s, "Como verificar", "O mesmo UUID aparece no banco, na API e no painel quando o evento termina.", 369);
-  line(s, "Artefato", "Modelo servido: " + demo.model_version + ". A demo não avalia a qualidade das previsões.", 460, accent);
-  notes(s, ["Abra a aba Operação, publique um PNG sintético pelo simulador e procure o UUID retornado.",
-    "O Airflow consulta a fila a cada minuto. Mostre o resultado na API e depois o run no MLflow."],
-    ["docs/task-16-entrega.md", "reports/task16/verification.json"]);
+  line(s, "Artefato", "head.pt vem no repositório para pesquisa não comercial. O FaRL é obtido separadamente.", 460, accent);
+  notes(s, ["Em Operação, envie um PNG sintético, escolha o corte próprio UTKFace ou o médio UTKFace + CLAP e clique em Analisar.",
+    "No evento concluído, abra Ver detalhes. A idade de referência é opcional e não entra no modelo. Versão: " + deployment.version + "."],
+    ["docs/task-16-entrega.md", "configs/deployment-combined.json"]);
 }
 
 {

@@ -10,12 +10,11 @@ docker compose up -d --build --wait --wait-timeout 180
 ```
 
 Abra [AgeLens](http://127.0.0.1:18505). O dashboard é local, não autentica usuários e não
-deve ser exposto na Internet. O contêiner roda sem privilégios de root, monta apenas os
-relatórios agregados em modo de leitura e consulta o banco em transações somente leitura.
+deve ser exposto na Internet. O painel consulta os resultados no banco; o envio de uma foto segue o fluxo de ingestão por MQTT.
 
 ## O que o painel mostra
 
-**Operação.** A previsão mais recente entre os eventos listados tem destaque, com idade estimada,
+**Operação.** Em **Analisar uma foto**, envie um JPEG ou PNG, escolha o corte do UTKFace ou o médio UTKFace + CLAP e clique em **Analisar**. Os dois usam o mesmo modelo combinado, semente 2026. A previsão mais recente entre os eventos listados tem destaque, com idade estimada,
 classificação aos 18 e código completo para copiar. A tabela recolhe a versão, o tempo e os
 limiares em **Ver detalhes** e permite buscar por código e filtrar por estado. O PostgreSQL é a fonte dos eventos e das inferências. A API fornece a versão
 carregada via `/health`; cada linha mostra a versão que produziu o resultado persistido,
@@ -30,8 +29,7 @@ que pode ser outra. A aba consulta as fontes a cada cinco segundos via
 - Se só a API cair, resultados persistidos continuam visíveis. Sem acesso ao banco, a
   aba sinaliza indisponibilidade, sem exibir zeros como se fossem medições. Uma fila vazia
   consultada com sucesso exibe zero.
-- Não são consultados bytes da imagem, caminhos, hashes ou idades reais. As saídas são
-  estimativas de pesquisa, não uma verificação de idade.
+- A idade de referência é opcional: aparece para comparação, mas não entra na previsão. A prévia da foto é local; o histórico não exibe a imagem. As saídas não comprovam idade.
 
 **Experimentos.** A aba compara as três contribuições e a reprodução da pesquisa ampliada,
 com resultados agregados de `reports/paper-replication/`. As contribuições usam cortes da calibração

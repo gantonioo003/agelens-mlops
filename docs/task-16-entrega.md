@@ -30,7 +30,7 @@ docker compose ps
 
 **Na apresentação:** abra [Operação](http://127.0.0.1:18505) → **Analisar uma foto**, selecione JPEG/PNG, escolha o corte e clique em **Analisar**. A tabela já filtra o evento. Quando estiver **Concluído**, abra **Ver detalhes** para mostrar as duas decisões do combinado (semente 2026). A aparência é uma tarefa auxiliar do treino, não uma idade real inferida.
 
-**Ensaio histórico R0 pelo terminal** (opcional, veja o seletor de implantação no README):
+**Ensaio histórico R0 pelo terminal.** Os passos abaixo documentam o ensaio original, não são necessários para a apresentação. Com a configuração padrão atual, enviar pelo terminal também aciona o combinado, e não o R0.
 
 1. Abra o dashboard na aba Operação antes de enviar o evento.
 2. Crie um PNG sintético na pasta da fila e publique a referência pelo simulador:

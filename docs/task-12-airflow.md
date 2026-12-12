@@ -7,7 +7,7 @@
 | `agelens_operational_inference` | A cada minuto | Eventos pendentes no PostgreSQL, recebidos pelo MQTT | Resultado e estado final com o mesmo ID do MQTT |
 | `agelens_prepare_labeled_train` | Diaria | Manifest auditado de treino e features congeladas | Snapshot privado com features, idades anotadas e folds de treino |
 
-O DAG operacional valida o tipo, o tamanho e o hash da imagem armazenada. Envia os bytes para a API local, que decodifica a imagem, extrai as features FaRL e aplica o modelo R0 aprovado. O PostgreSQL registra a estimativa, as seis decisoes, a versao, o run do MLflow, o tempo e o horario. O Airflow guarda apenas contagens agregadas em XCom, nao imagens ou previsoes individuais.
+O DAG operacional valida o tipo, o tamanho e o hash da imagem e envia os bytes à API local. Ela extrai as features FaRL e aplica o [modelo combinado, semente 2026](../configs/deployment-combined.json). O resultado persistido no PostgreSQL identifica o evento, a versão e a estimativa. O painel mostra o sinal para menores de 18 conforme o corte escolhido no envio. O Airflow guarda apenas contagens agregadas em XCom, não imagens ou previsões individuais. O comprovante original desta etapa usou o R0.
 
 O DAG de treino e independente: seleciona somente as 9.001 linhas de treino, salva `train.npz` com `features`, `age_years` e `folds` e confere os hashes na reexecucao. A exportacao fica em `/opt/airflow/prepared/<cache-id>/`, no volume privado do Airflow. Nenhum evento operacional, previsao, rotulo do teste ou da calibracao entra no snapshot. O hash integral da matriz e conferido unicamente para integridade.
 

@@ -1,6 +1,10 @@
 # AgeLens | Task 11: API e recarga do modelo
 
-## Modelo e ponto operacional
+## Modelo da demonstração atual
+
+A API executa o FaRL congelado e a cabeça combinada (cinco faixas, idade aparente e perguntas de 13/16; semente 2026). O [checkpoint publicado](../models/serving/head.pt) é para pesquisa não comercial. O [guia de preparo](task-14-compose.md#preparo-inicial) explica como obter o FaRL e subir a pilha sem o MLflow original. A idade estimada é uma saída separada: para sinalizar menores de 18, compara-se a soma das probabilidades das três faixas abaixo de 18 com o corte UTKFace ou o corte médio UTKFace + CLAP. Versão, cortes e hash: [configuração de implantação](../configs/deployment-combined.json).
+
+## Seleção histórica da API R0 (não é o modelo padrão atual)
 
 A selecao recuperou 18 runs verificados no MLflow (seis candidatos, tres sementes) e usou somente `val_select`. O R0 venceu com F2 provisorio medio de 0,7952 em <18, seguido de Random Forest (0,7472), KNN (0,6851), R4 (0,6812) e R6 (0,6605). A mediana foi inelegivel por prever todos como menores no ponto de recall alvo. Nao houve empate que exigisse medir custo.
 
@@ -19,11 +23,12 @@ A cada inicializacao a API baixa o checkpoint R0 pelo ID do run no MLflow, confe
 
 Envie os bytes do arquivo diretamente com `Content-Type: image/png` ou `image/jpeg`, sem formulario. Limites: 2 MiB e 2.048 pixels por lado. Arquivo invalido recebe 422; tipo nao aceito, 415; corpo acima do limite, 413. O servico nao persiste imagens nem registra seu conteudo nos logs. Resultados e tempos ficam no SQLite privado `runtime/inference/results.sqlite3`; consultas ignoram resultados com mais de sete dias e novas gravacoes limpam registros expirados. A [task 12](task-12-airflow.md) adiciona o header opcional `X-Event-ID`, reutilizado nas retentativas, e registra o resultado do evento no PostgreSQL. O servico e local, nao tem autenticacao de producao e nao deve ser exposto na rede.
 
-## Reproducao
+## Reprodução do ensaio histórico R0
 
-Com a base cientifica da task 03, assets da task 05 e MLflow local disponivel:
+Para repetir especificamente o teste histórico, é preciso ter o checkpoint R0 ou o run original. Para a demo atual, use o [preparo do combinado](task-14-compose.md#preparo-inicial). No ambiente histórico, com os ativos de pesquisa e o MLflow preparados:
 
 ```powershell
+$env:AGELENS_DEMO_MODEL = 'r0'
 .\.venv\Scripts\python.exe -m pip install -r requirements/api.txt
 .\.venv\Scripts\python.exe -m services.inference.prepare
 .\.venv\Scripts\python.exe -m services.inference.api
