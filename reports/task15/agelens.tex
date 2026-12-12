@@ -405,7 +405,7 @@ FG-NET        & CLAP2016 & 0,882 & 0,926 \\
 \end{tabular}
 \end{table}
 
-\subsection{Seleção e calibração para a demonstração}
+\subsection{Seleção e calibração da demonstração inicial (R0)}
 
 O R0 foi selecionado pelo maior $F_2$ provisório médio abaixo de 18 anos
 entre os candidatos elegíveis; usou-se a semente de referência 42.
@@ -437,43 +437,46 @@ desempenho desse artefato de demonstração no teste reservado.
 \begin{figure}[H]
   \centering
   \includegraphics[width=\linewidth]{arquitetura.pdf}
-  \caption{Fluxo operacional do AgeLens no Docker Compose. O dashboard lê resultados persistidos e consulta a saúde e a versão da API.}
+  \caption{Arquitetura da demonstração inicial com R0. A versão atual mantém o fluxo de eventos e substitui o R0 pelo modelo combinado na API.}
   \label{fig:arquitetura}
 \end{figure}
 
-No fluxo da Figura~\ref{fig:arquitetura}, um simulador gera a referência
-e os metadados da imagem, publicados via MQTT no Mosquitto. O consumidor
-valida a mensagem e grava o evento e a imagem no PostgreSQL, em vez de
-enviar os bytes pelo MQTT. O Airflow consulta a fila a cada minuto e
-chama a API FastAPI com o UUID original. A API carrega em CPU o R0
-\texttt{agelens-r0-v1} e o FaRL, valida os hashes e responde com idade,
-seis decisões, versão e tempo. O Airflow persiste o resultado, com
-retentativas limitadas e deduplicação. Uma rotina separada, opcional,
-prepara um recorte rotulado de treino sem reutilizar previsões da API
-como rótulos e sem disparar treino no início da pilha.
+O envio pelo painel ou pelo simulador publica via MQTT a referência da
+imagem e os metadados, não os bytes da foto. O consumidor valida a mensagem
+e grava o evento e a imagem no PostgreSQL. O Airflow chama a API com o
+identificador do evento e persiste a resposta, sem duplicá-la. A API usa
+o FaRL congelado e o modelo combinado da semente 2026
+(\texttt{agelens-combined-2026-v1}): cinco faixas, idade aparente e
+perguntas de 13 e 16 anos. A idade estimada e o sinal de menoridade são
+saídas distintas. Para o sinal, somam-se as probabilidades das três faixas
+abaixo de 18 anos. O painel permite comparar essa soma com o corte da
+validação UTKFace (0,01740) ou com a média dos cortes de validação UTKFace
+e CLAP (0,03311), sem trocar de modelo.
 
 Nos experimentos iniciais, o MLflow registra parâmetros, métricas por fold e semente, histórico de
 treino, checkpoints e procedência. Os KNNs ficam em armazenamento
-privado porque carregam vetores e rótulos de treino. Na API, o artefato
-R0 vem do run aprovado ou de sua cópia verificada importada para um
-MLflow novo, preservando o ID de origem sem registrar uma execução
-fictícia de treinamento. O painel Dash separa experimentos e operação;
-consulta dados persistidos e indica fila, falhas, latência p95,
-previsões e versão, sem mostrar a imagem. A latência exibida não inclui
-tempo em fila. A matriz suplementar registra no MLflow cada configuração
+privado porque carregam vetores e rótulos de treino. O repositório publica
+\texttt{models/serving/head.pt}, os pesos da cabeça combinada, para
+pesquisa não comercial. Em uma instalação nova, o arquivo é verificado
+por SHA-256 e importado no MLflow local sem retreino; os pesos do FaRL
+são obtidos separadamente. O painel exibe fila, falhas, previsões e
+latência de inferência (sem o tempo em fila). A matriz suplementar registra no MLflow cada configuração
 e semente com seus parâmetros, métricas e pesos. As três contribuições
 preservam 18 avaliações retrospectivas. Em uma segunda execução, o MLflow
 acompanhou o treino desde a primeira época: cinco variantes em três sementes,
 pois duas comparações usam o mesmo modelo de cinco faixas. Cada run guarda o
-MAE de seleção por época, as métricas finais e os pesos. A campanha com controle D acrescentou 24 runs ao MLflow (oito configurações por três sementes). A API continua servindo R0.
+MAE de seleção por época, as métricas finais e os pesos. A campanha com controle D acrescentou 24 runs ao MLflow (oito configurações por três sementes).
 
-A verificação em instalação Docker limpa usou somente um PNG sintético.
+A verificação inicial com R0 em instalação Docker limpa usou um PNG sintético.
 Com a API desligada, o evento apareceu na fila e o painel sinalizou a
 indisponibilidade. Depois da recuperação, o fluxo agendado concluiu a
 inferência e o painel se atualizou sem recarregar a página. Na recriação
 dos contêineres com os mesmos volumes, API, PostgreSQL e MLflow
 preservaram estado; reenviar o UUID não duplicou o resultado. Esse
-ensaio demonstra integração, não acurácia em ambiente real. O
+ensaio demonstra integração, não acurácia em ambiente real. Em um clone
+isolado, com MLflow vazio e os pesos preparados, o envio de uma imagem
+sintética pelo painel também gerou um evento concluído com o modelo
+combinado, identificado tanto na API quanto no painel. O
 \href{https://github.com/gantonioo003/agelens-mlops/blob/main/reports/task14/verification.json}
 {comprovante da integração} e as tabelas de validação fazem parte da
 estrutura do repositório \cite{repo}.
@@ -492,14 +495,12 @@ pode restringir indevidamente um adulto. Os 401 falsos positivos na
 calibração ilustram por que a taxa de recall não basta para recomendar
 o uso do sistema.
 
-A LGPD dá atenção ao melhor interesse de crianças e adolescentes
-\cite{lgpd}, e o ECA Digital contextualiza a discussão sobre aferição
-de idade \cite{eca}. O trabalho não demonstra conformidade legal. Não
-houve captura de pessoas para a demonstração, difusão de rostos no
-dashboard ou publicação de imagens, vetores individuais e pesos.
-Os dados operacionais ficam locais, com política de retenção de sete dias.
-O protótipo não deve ser exposto à Internet nem usado como mecanismo
-de verificação etária ou de bloqueio de acesso.
+A LGPD e o ECA Digital contextualizam o estudo \cite{lgpd,eca}; não
+demonstramos conformidade legal. Não distribuímos fotos, vetores individuais
+nem pesos do FaRL. A prévia da foto é local; o histórico não a exibe.
+A idade informada é opcional e não entra no modelo. Os dados operacionais
+ficam locais por sete dias. O protótipo não deve ser exposto à Internet
+nem usado para verificar idade ou bloquear acesso.
 
 Na comparação principal, calibrar em fotos separadas da própria base
 favoreceu quatro perguntas em média nos dois testes, com ganho menor no
@@ -507,10 +508,9 @@ UTKFace. Com as três contribuições juntas, o UTKFace manteve 99,70\%
 de recall; na CLAP, o maior $F_2$ veio com recall abaixo da meta.
 Com corte médio, a combinação atingiu seu pico no UTKFace extra na
 semente 2026 ($F_2=0{,}8207$; 325 de 328 menores detectados, ou 99,09\%).
-Esse resultado individual não substitui a comparação pelas três sementes.
-A mudança de ênfase é descritiva, após a exploração:
-a hipótese de generalização requer novos dados e uma política de corte
-fixada antes da avaliação. A demonstração continua servindo R0.
+Esse pico individual não substitui a média das três sementes nem indica
+um vencedor universal. A ênfase no corte próprio é descritiva: confirmar
+a generalização exige novas fotos e um corte definido antes da avaliação.
 
 \begin{thebibliography}{99}
 
